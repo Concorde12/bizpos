@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="Admin Dashboard - BizPOS">Admin Dashboard - BizPOS</title>
+  <link rel="stylesheet" href="/css/styles.css?v=5">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><span class="brand-badge">B</span><span data-business-name>BizPOS</span></div>
+    <nav class="sidebar-nav" id="admin-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-section="overview" type="button" data-i18n="Overview">Overview</button>
+      <button class="nav-item" data-section="pos" type="button" data-i18n="Point of Sale">Point of Sale</button>
+      <button class="nav-item" data-section="transactions" type="button" data-i18n="Transactions">Transactions</button>
+      <button class="nav-item" data-section="products" type="button" data-i18n="Products &amp; Services">Products &amp; Services</button>
+      <button class="nav-item" data-section="categories" type="button" data-i18n="Categories">Categories</button>
+      <button class="nav-item" data-section="purchase" type="button" data-i18n="Record Purchase">Record Purchase</button>
+      <button class="nav-item" data-section="expense" type="button" data-i18n="Log Expense">Log Expense</button>
+      <button class="nav-item" data-section="approvals" type="button"><span data-i18n="Users &amp; Roles">Users &amp; Roles</span> <span class="nav-badge hidden" id="pending-count">0</span></button>
+      <button class="nav-item" data-section="reports" type="button" data-i18n="Reports">Reports</button>
+      <button class="nav-item" data-section="audit" type="button" data-i18n="Audit Log">Audit Log</button>
+      <button class="nav-item" data-section="settings" type="button" data-i18n="Settings">Settings</button>
+    </nav>
+    <div class="sidebar-foot"><span data-i18n="Signed in as">Signed in as</span> <strong id="sidebar-role">Admin</strong></div>
+  </aside>
+  <div class="sidebar-scrim hidden" id="sidebar-scrim"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" data-i18n-aria="Open menu">&#9776;</button>
+      <h1 class="topbar-title" id="topbar-title" data-i18n="Overview">Overview</h1>
+      <div class="spacer"></div>
+      <span class="user-chip" id="user-chip"></span>
+      <select class="lang-select" data-lang-select aria-label="Language">
+        <option value="en">English</option>
+        <option value="rw">Kinyarwanda</option>
+        <option value="fr">Français</option>
+      </select>
+      <button class="btn btn-secondary btn-sm icon-btn" type="button" data-theme-toggle>Dark mode</button>
+      <button class="btn btn-secondary btn-sm" id="change-password-btn" type="button" data-i18n="Password">Password</button>
+      <button class="btn btn-secondary btn-sm" id="logout-btn" type="button" data-i18n="Sign out">Sign out</button>
+    </header>
+
+    <main class="content">
+
+      <!-- ============ OVERVIEW ============ -->
+      <section id="section-overview" class="section active">
+        <div class="page-head">
+          <div><h2 data-i18n="Business overview">Business overview</h2><p class="muted" id="ov-range" data-i18n="This month">This month</p></div>
+          <div class="page-actions"><button class="btn btn-secondary btn-sm" id="ov-refresh" type="button" data-i18n="Refresh">Refresh</button></div>
+        </div>
+        <div class="kpi-grid" id="ov-kpis"></div>
+        <div class="grid-2 mt">
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="Low stock alerts">Low stock alerts</h3><span class="badge badge-warn" id="ov-low-count">0</span></div>
+            <div class="card-body" id="ov-low-stock"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="Pending approvals">Pending approvals</h3><span class="badge badge-info" id="ov-pending-count">0</span></div>
+            <div class="card-body" id="ov-pending"></div>
+          </div>
+        </div>
+        <div class="card mt">
+          <div class="card-header"><h3 data-i18n="Recent transactions">Recent transactions</h3><button class="btn btn-ghost btn-sm" data-goto="transactions" type="button" data-i18n="View all">View all</button></div>
+          <div class="table-wrap">
+            <table class="table" id="ov-recent">
+              <thead><tr><th data-i18n="Date">Date</th><th data-i18n="Type">Type</th><th data-i18n="Item">Item</th><th class="num" data-i18n="Total">Total</th><th data-i18n="Payment">Payment</th><th data-i18n="By">By</th><th data-i18n="Status">Status</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ POS ============ -->
+      <section id="section-pos" class="section">
+        <div class="page-head"><div><h2 data-i18n="Point of Sale">Point of Sale</h2><p class="muted" data-i18n="Record a sale. Stock and the ledger update together.">Record a sale. Stock and the ledger update together.</p></div></div>
+        <div id="pos-app"></div>
+      </section>
+
+      <!-- ============ TRANSACTIONS ============ -->
+      <section id="section-transactions" class="section">
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="Transaction ledger (all money in / money out)">Transaction ledger (all money in / money out)</h3>
+            <button class="btn btn-secondary btn-sm" id="tx-refresh" type="button" data-i18n="Refresh">Refresh</button>
+          </div>
+          <div class="card-body">
+            <form id="tx-filters" class="filter-bar">
+              <div class="field"><label for="tx-type" data-i18n="Type">Type</label>
+                <select id="tx-type"><option value="" data-i18n="All types">All types</option><option value="SALE" data-i18n="SALE">SALE</option><option value="PURCHASE" data-i18n="PURCHASE">PURCHASE</option><option value="EXPENSE" data-i18n="EXPENSE">EXPENSE</option><option value="REFUND" data-i18n="REFUND">REFUND</option></select>
+              </div>
+              <div class="field"><label for="tx-method" data-i18n="Payment">Payment</label>
+                <select id="tx-method"><option value="" data-i18n="All methods">All methods</option><option value="Cash" data-i18n="Cash">Cash</option><option value="Mobile Money" data-i18n="Mobile Money">Mobile Money</option><option value="Bank/Card" data-i18n="Bank/Card">Bank/Card</option></select>
+              </div>
+              <div class="field"><label for="tx-status" data-i18n="Status">Status</label>
+                <select id="tx-status"><option value="" data-i18n="All">All</option><option value="active" data-i18n="Active">Active</option><option value="voided" data-i18n="Voided">Voided</option></select>
+              </div>
+              <div class="field"><label for="tx-from" data-i18n="From">From</label><input id="tx-from" type="date"></div>
+              <div class="field"><label for="tx-to" data-i18n="To">To</label><input id="tx-to" type="date"></div>
+              <div class="field"><label for="tx-search" data-i18n="Search">Search</label><input id="tx-search" type="search" data-i18n-ph="Item, note, category" placeholder="Item, note, category" maxlength="100"></div>
+              <button class="btn btn-primary btn-sm" type="submit" data-i18n="Apply">Apply</button>
+              <button class="btn btn-ghost btn-sm" id="tx-clear" type="button" data-i18n="Clear">Clear</button>
+            </form>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="tx-table">
+              <thead><tr><th data-i18n="Date">Date</th><th data-i18n="Type">Type</th><th data-i18n="Item">Item</th><th class="num" data-i18n="Qty">Qty</th><th class="num" data-i18n="Unit price">Unit price</th><th class="num" data-i18n="Total">Total</th><th class="num" data-i18n="Unit cost">Unit cost</th><th class="num" data-i18n="Profit">Profit</th><th data-i18n="Payment">Payment</th><th data-i18n="By">By</th><th data-i18n="Status">Status</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="card-body pager">
+            <button class="btn btn-secondary btn-sm" id="tx-prev" type="button" data-i18n="Previous">Previous</button>
+            <span id="tx-page-info" class="muted small"></span>
+            <button class="btn btn-secondary btn-sm" id="tx-next" type="button" data-i18n="Next">Next</button>
+          </div>
+        </div>
+        <p class="help mt-sm" data-i18n="Void and Refund are Admin-only and always ask for a reason. Voided rows stay in the ledger and are left out of reports.">Void and Refund are Admin-only and always ask for a reason. Voided rows stay in the ledger and are left out of reports.</p>
+      </section>
+
+      <!-- ============ PRODUCTS ============ -->
+      <section id="section-products" class="section">
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="Products &amp; services">Products &amp; services</h3>
+            <button class="btn btn-primary btn-sm" id="prod-add" type="button" data-i18n="+ Add item">+ Add item</button>
+          </div>
+          <div class="card-body">
+            <form id="prod-filters" class="filter-bar">
+              <div class="field"><label for="prod-search" data-i18n="Search">Search</label><input id="prod-search" type="search" data-i18n-ph="Name or SKU" placeholder="Name or SKU" maxlength="100"></div>
+              <div class="field"><label for="prod-category" data-i18n="Category">Category</label><select id="prod-category"><option value="" data-i18n="All categories">All categories</option></select></div>
+              <label class="check"><input type="checkbox" id="prod-low"> <span data-i18n="Low stock only">Low stock only</span></label>
+              <label class="check"><input type="checkbox" id="prod-inactive"> <span data-i18n="Show inactive">Show inactive</span></label>
+              <button class="btn btn-primary btn-sm" type="submit" data-i18n="Apply">Apply</button>
+            </form>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="prod-table">
+              <thead><tr><th data-i18n="SKU / ID">SKU / ID</th><th data-i18n="Name">Name</th><th data-i18n="Category">Category</th><th data-i18n="Type">Type</th><th class="num" data-i18n="Cost">Cost</th><th class="num" data-i18n="Price">Price</th><th class="num" data-i18n="Margin">Margin</th><th data-i18n="Stock">Stock</th><th class="num" data-i18n="Min">Min</th><th data-i18n="Supplier">Supplier</th><th data-i18n="Status">Status</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CATEGORIES ============ -->
+      <section id="section-categories" class="section">
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="Product categories">Product categories</h3>
+            <button class="btn btn-primary btn-sm" id="cat-add" type="button" data-i18n="+ Add category">+ Add category</button>
+          </div>
+          <div class="card-body">
+            <div class="filter-bar">
+              <label class="check"><input type="checkbox" id="cat-inactive"> <span data-i18n="Show inactive">Show inactive</span></label>
+              <button class="btn btn-secondary btn-sm" id="cat-refresh" type="button" data-i18n="Refresh">Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="cat-table">
+              <thead><tr><th data-i18n="Name">Name</th><th data-i18n="Description">Description</th><th class="num" data-i18n="Products">Products</th><th data-i18n="Status">Status</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <p class="help mt-sm" data-i18n="Categories appear in the product form, the POS filter and the reports. Deactivating a category keeps its products and history.">Categories appear in the product form, the POS filter and the reports. Deactivating a category keeps its products and history.</p>
+      </section>
+
+      <!-- ============ PURCHASE ============ -->
+      <section id="section-purchase" class="section">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="Record a stock purchase">Record a stock purchase</h3></div>
+            <div class="card-body">
+              <div id="purchase-alert" class="alert hidden" role="alert"></div>
+              <form id="purchase-form" novalidate>
+                <div class="field">
+                  <label for="purchase-product" data-i18n="Item">Item</label>
+                  <select id="purchase-product" name="product_id" required><option value="" data-i18n="Select an item...">Select an item...</option></select>
+                  <p class="help" id="purchase-cost-help" data-i18n="Select an item to see its current cost and stock.">Select an item to see its current cost and stock.</p>
+                </div>
+                <div class="form-row">
+                  <div class="field"><label for="purchase-qty" data-i18n="Quantity">Quantity</label><input id="purchase-qty" name="quantity" type="number" min="1" step="1" value="1" required></div>
+                  <div class="field"><label for="purchase-cost" data-i18n="Unit cost (what you paid)">Unit cost (what you paid)</label><input id="purchase-cost" name="unit_cost" type="number" min="0.01" step="0.01" required></div>
+                </div>
+                <div class="form-row">
+                  <div class="field"><label for="purchase-method" data-i18n="Payment method">Payment method</label>
+                    <select id="purchase-method" name="payment_method" required><option value="Cash" data-i18n="Cash">Cash</option><option value="Mobile Money" data-i18n="Mobile Money">Mobile Money</option><option value="Bank/Card" data-i18n="Bank/Card">Bank/Card</option></select>
+                  </div>
+                  <div class="field"><label for="purchase-supplier" data-i18n="Supplier">Supplier</label><input id="purchase-supplier" name="supplier" type="text" maxlength="160" data-i18n-ph="Optional" placeholder="Optional"></div>
+                </div>
+                <div class="field"><label for="purchase-note" data-i18n="Reference note">Reference note</label><input id="purchase-note" name="reference_note" type="text" maxlength="400" data-i18n-ph="Invoice number, etc." placeholder="Invoice number, etc."></div>
+                <button class="btn btn-primary" type="submit" data-i18n="Record purchase">Record purchase</button>
+                <p class="help" data-i18n="Stocked items: stock goes up and the unit cost becomes a weighted average. Services / misc items: stock is not tracked, and the latest cost becomes the unit cost.">Stocked items: stock goes up and the unit cost becomes a weighted average. Services / misc items: stock is not tracked, and the latest cost becomes the unit cost.</p>
+              </form>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="Recent purchases">Recent purchases</h3></div>
+            <div class="table-wrap">
+              <table class="table" id="purchase-recent">
+                <thead><tr><th data-i18n="Date">Date</th><th data-i18n="Item">Item</th><th class="num" data-i18n="Qty">Qty</th><th class="num" data-i18n="Unit cost">Unit cost</th><th class="num" data-i18n="Total">Total</th><th data-i18n="Payment">Payment</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ EXPENSE ============ -->
+      <section id="section-expense" class="section">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="Log an operating expense">Log an operating expense</h3></div>
+            <div class="card-body">
+              <div id="expense-alert" class="alert hidden" role="alert"></div>
+              <form id="expense-form" novalidate>
+                <div class="form-row">
+                  <div class="field"><label for="exp-category" data-i18n="Category">Category</label>
+                    <select id="exp-category" name="category" required>
+                      <option value="Transport" data-i18n="Transport">Transport</option>
+                      <option value="Utilities" data-i18n="Utilities">Utilities</option>
+                      <option value="Rent" data-i18n="Rent">Rent</option>
+                      <option value="Supplies" data-i18n="Supplies">Supplies</option>
+                      <option value="Maintenance" data-i18n="Maintenance">Maintenance</option>
+                      <option value="Marketing" data-i18n="Marketing">Marketing</option>
+                      <option value="Other" data-i18n="Other">Other</option>
+                    </select>
+                  </div>
+                  <div class="field"><label for="exp-amount" data-i18n="Amount">Amount</label><input id="exp-amount" name="total_amount" type="number" min="0.01" step="0.01" required></div>
+                </div>
+                <div class="field"><label for="exp-desc" data-i18n="Description">Description</label><input id="exp-desc" name="description" type="text" maxlength="160" required data-i18n-ph="e.g. Fuel for delivery bike" placeholder="e.g. Fuel for delivery bike"></div>
+                <div class="form-row">
+                  <div class="field"><label for="exp-method" data-i18n="Payment method">Payment method</label>
+                    <select id="exp-method" name="payment_method" required><option value="Cash" data-i18n="Cash">Cash</option><option value="Mobile Money" data-i18n="Mobile Money">Mobile Money</option><option value="Bank/Card" data-i18n="Bank/Card">Bank/Card</option></select>
+                  </div>
+                  <div class="field"><label for="exp-note" data-i18n="Reference note">Reference note</label><input id="exp-note" name="reference_note" type="text" maxlength="500" data-i18n-ph="Optional" placeholder="Optional"></div>
+                </div>
+                <button class="btn btn-primary" type="submit" data-i18n="Record expense">Record expense</button>
+              </form>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <h3 data-i18n="About expenses">About expenses</h3>
+              <p class="muted mt-sm" data-i18n="An expense is money you spend to run the business (rent, fuel, utilities, small repairs). It is not stock.">An expense is money you spend to run the business (rent, fuel, utilities, small repairs). It is not stock.</p>
+              <p class="muted" data-i18n-html="Stock purchases go to <strong>Record Purchase</strong>, because they change stock and unit cost.">Stock purchases go to <strong>Record Purchase</strong>, because they change stock and unit cost.</p>
+              <p class="muted" data-i18n="Expenses reduce your Net Profit and your Net Cash Flow in reports. Every expense is written to the ledger and the audit log.">Expenses reduce your Net Profit and your Net Cash Flow in reports. Every expense is written to the ledger and the audit log.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ APPROVALS ============ -->
+      <section id="section-approvals" class="section">
+        <div class="page-head"><div><h2 data-i18n="Users, titles &amp; RBAC">Users, titles &amp; RBAC</h2><p class="muted" data-i18n="Only an Admin can approve accounts, set job titles, and choose role permissions. You cannot change your own role or permissions.">Only an Admin can approve accounts, set job titles, and choose role permissions. You cannot change your own role or permissions.</p></div></div>
+        <div class="tabs" id="users-tabs">
+          <button class="tab active" data-status="PENDING" type="button" data-i18n="Pending">Pending</button>
+          <button class="tab" data-status="ACTIVE" type="button" data-i18n="Active">Active</button>
+          <button class="tab" data-status="REJECTED" type="button" data-i18n="Rejected">Rejected</button>
+          <button class="tab" data-status="" type="button" data-i18n="All">All</button>
+        </div>
+        <div class="card mt">
+          <div class="card-header"><h3 id="users-title">Pending accounts</h3><button class="btn btn-secondary btn-sm" id="users-refresh" type="button" data-i18n="Refresh">Refresh</button></div>
+          <div class="table-wrap">
+            <table class="table" id="users-table">
+              <thead><tr><th data-i18n="User">User</th><th data-i18n="Job title">Job title</th><th data-i18n="Status">Status</th><th data-i18n="Role">Role</th><th data-i18n="Permissions">Permissions</th><th data-i18n="Info">Info</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ REPORTS ============ -->
+      <section id="section-reports" class="section">
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="Financial reports">Financial reports</h3>
+            <div class="btn-row">
+              <button class="btn btn-secondary btn-sm" id="rep-print" type="button" data-i18n="Print report">Print report</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="tabs" id="rep-period-tabs">
+              <button class="tab" data-period="weekly" type="button" data-i18n="Weekly (Mon-Sun)">Weekly (Mon-Sun)</button>
+              <button class="tab active" data-period="monthly" type="button" data-i18n="Monthly">Monthly</button>
+              <button class="tab" data-period="yearly" type="button" data-i18n="Yearly">Yearly</button>
+              <button class="tab" data-period="custom" type="button" data-i18n="Custom range">Custom range</button>
+            </div>
+            <form id="rep-form" class="filter-bar mt">
+              <div class="field" id="rep-date-wrap"><label for="rep-date" data-i18n="Reference date">Reference date</label><input id="rep-date" type="date"></div>
+              <div class="field hidden" id="rep-from-wrap"><label for="rep-from" data-i18n="From">From</label><input id="rep-from" type="date"></div>
+              <div class="field hidden" id="rep-to-wrap"><label for="rep-to" data-i18n="To">To</label><input id="rep-to" type="date"></div>
+              <button class="btn btn-primary btn-sm" type="submit" data-i18n="Show report">Show report</button>
+            </form>
+            <div class="filter-bar mt">
+              <div class="field">
+                <label for="rep-export-type" data-i18n="Export type">Export type</label>
+                <select id="rep-export-type">
+                  <option value="transactions" data-i18n="Transactions">Transactions</option>
+                  <option value="summary" data-i18n="Summary">Summary</option>
+                  <option value="category" data-i18n="By category">By category</option>
+                  <option value="payment" data-i18n="By payment method">By payment method</option>
+                  <option value="daily" data-i18n="Daily totals">Daily totals</option>
+                </select>
+              </div>
+              <a class="btn btn-secondary btn-sm" id="rep-export" href="/api/reports/export?period=monthly&amp;type=transactions" download data-i18n="Download CSV">Download CSV</a>
+              <a class="btn btn-primary btn-sm" id="rep-pdf" href="/api/reports/pdf?period=monthly&amp;lang=en" download data-i18n="Download PDF">Download PDF</a>
+            </div>
+            <p class="muted small mt-sm" id="rep-label"></p>
+          </div>
+        </div>
+        <div class="kpi-grid mt" id="rep-kpis"></div>
+        <div class="grid-2 mt">
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="Profit by category">Profit by category</h3></div>
+            <div class="table-wrap">
+              <table class="table" id="rep-category">
+                <thead><tr><th data-i18n="Category">Category</th><th class="num" data-i18n="Revenue">Revenue</th><th class="num" data-i18n="COGS">COGS</th><th class="num" data-i18n="Gross profit">Gross profit</th><th class="num" data-i18n="Expenses">Expenses</th><th class="num" data-i18n="Net">Net</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="By payment method">By payment method</h3></div>
+            <div class="table-wrap">
+              <table class="table" id="rep-payment">
+                <thead><tr><th data-i18n="Method">Method</th><th class="num" data-i18n="Sales">Sales</th><th class="num" data-i18n="Refunds">Refunds</th><th class="num" data-i18n="Purchases">Purchases</th><th class="num" data-i18n="Expenses">Expenses</th><th class="num" data-i18n="Net cash flow">Net cash flow</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="card mt">
+          <div class="card-header"><h3 data-i18n="Daily totals">Daily totals</h3></div>
+          <div class="card-body"><div class="bars" id="rep-bars"></div></div>
+          <div class="table-wrap">
+            <table class="table" id="rep-daily">
+              <thead><tr><th data-i18n="Date">Date</th><th class="num" data-i18n="Sales">Sales</th><th class="num" data-i18n="Refunds">Refunds</th><th class="num" data-i18n="Purchases">Purchases</th><th class="num" data-i18n="Expenses">Expenses</th><th class="num" data-i18n="Revenue">Revenue</th><th class="num" data-i18n="Net cash flow">Net cash flow</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <p class="help mt-sm" data-i18n="Total Revenue = Sales - Refunds. Gross Profit = Total Revenue - COGS. Net Profit = Gross Profit - Operating Expenses. Net Cash Flow = Sales - (Purchases + Expenses + Refunds). Voided rows are excluded.">Total Revenue = Sales - Refunds. Gross Profit = Total Revenue - COGS. Net Profit = Gross Profit - Operating Expenses. Net Cash Flow = Sales - (Purchases + Expenses + Refunds). Voided rows are excluded.</p>
+      </section>
+
+      <!-- ============ AUDIT LOG ============ -->
+      <section id="section-audit" class="section">
+        <div class="card">
+          <div class="card-header"><h3 data-i18n="Audit log">Audit log</h3><span class="badge badge-info" data-i18n="Append-only (immutable)">Append-only (immutable)</span></div>
+          <div class="card-body">
+            <form id="audit-filters" class="filter-bar">
+              <div class="field"><label for="audit-action" data-i18n="Action">Action</label>
+                <select id="audit-action">
+                  <option value="" data-i18n="All actions">All actions</option>
+                  <option>LOGIN_SUCCESS</option>
+                  <option>LOGIN_FAILED</option>
+                  <option>LOGIN_BLOCKED</option>
+                  <option>LOGOUT</option>
+                  <option>USER_REGISTERED</option>
+                  <option>USER_APPROVED</option>
+                  <option>USER_REJECTED</option>
+                  <option>PASSWORD_CHANGED</option>
+                  <option>PRODUCT_CREATED</option>
+                  <option>PRODUCT_UPDATED</option>
+                  <option>USER_UPDATED</option>
+                  <option>PRODUCT_DEACTIVATED</option>
+                  <option>PRODUCT_ACTIVATED</option>
+                  <option>CATEGORY_CREATED</option>
+                  <option>CATEGORY_UPDATED</option>
+                  <option>CATEGORY_DEACTIVATED</option>
+                  <option>CATEGORY_RESTORED</option>
+                  <option>SETTINGS_UPDATED</option>
+                  <option>PRICE_CHANGED</option>
+                  <option>STOCK_ADJUSTED</option>
+                  <option>SALE_CREATED</option>
+                  <option>PURCHASE_CREATED</option>
+                  <option>EXPENSE_CREATED</option>
+                  <option>REFUND_CREATED</option>
+                  <option>TRANSACTION_VOIDED</option>
+                </select>
+              </div>
+              <div class="field"><label for="audit-from" data-i18n="From">From</label><input id="audit-from" type="date"></div>
+              <div class="field"><label for="audit-to" data-i18n="To">To</label><input id="audit-to" type="date"></div>
+              <button class="btn btn-primary btn-sm" type="submit" data-i18n="Apply">Apply</button>
+            </form>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="audit-table">
+              <thead><tr><th data-i18n="Time">Time</th><th data-i18n="User">User</th><th data-i18n="Action">Action</th><th data-i18n="Target">Target</th><th data-i18n="Old value">Old value</th><th data-i18n="New value">New value</th><th data-i18n="IP">IP</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="card-body pager">
+            <button class="btn btn-secondary btn-sm" id="audit-prev" type="button" data-i18n="Previous">Previous</button>
+            <span id="audit-page-info" class="muted small"></span>
+            <button class="btn btn-secondary btn-sm" id="audit-next" type="button" data-i18n="Next">Next</button>
+          </div>
+        </div>
+        <p class="help mt-sm" data-i18n="Audit rows cannot be changed or deleted (a database trigger blocks UPDATE, DELETE and TRUNCATE).">Audit rows cannot be changed or deleted (a database trigger blocks UPDATE, DELETE and TRUNCATE).</p>
+      </section>
+
+      <!-- ============ SETTINGS ============ -->
+      <section id="section-settings" class="section">
+        <div class="card">
+          <div class="card-header"><h3 data-i18n="Business settings">Business settings</h3><span class="badge badge-info" data-i18n="Admin only">Admin only</span></div>
+          <div class="card-body">
+            <div id="settings-alert" class="alert hidden" role="alert"></div>
+            <form id="settings-form" novalidate>
+              <h4 class="form-head" data-i18n="Business profile">Business profile</h4>
+              <div class="form-row">
+                <div class="field"><label for="set-business-name" data-i18n="Business name">Business name</label><input id="set-business-name" name="business_name" type="text" maxlength="120" required></div>
+                <div class="field"><label for="set-phone" data-i18n="Phone">Phone</label><input id="set-phone" name="business_phone" type="text" maxlength="40" placeholder="+250 ..."></div>
+                <div class="field"><label for="set-email" data-i18n="Email">Email</label><input id="set-email" name="business_email" type="email" maxlength="160" data-i18n-ph="shop@example.com" placeholder="shop@example.com"></div>
+              </div>
+              <div class="field"><label for="set-address" data-i18n="Address">Address</label><input id="set-address" name="business_address" type="text" maxlength="255" data-i18n-ph="Street, city" placeholder="Street, city"></div>
+
+              <h4 class="form-head" data-i18n="Money, time and receipts">Money, time and receipts</h4>
+              <div class="form-row">
+                <div class="field"><label for="set-currency" data-i18n="Currency">Currency</label><select id="set-currency" name="currency_code" required></select></div>
+                <div class="field"><label for="set-symbol" data-i18n="Currency symbol">Currency symbol</label><input id="set-symbol" name="currency_symbol" type="text" maxlength="8" required></div>
+                <div class="field"><label for="set-decimals" data-i18n="Decimal places">Decimal places</label><input id="set-decimals" name="currency_decimals" type="number" min="0" max="4" step="1" required></div>
+              </div>
+              <div class="form-row">
+                <div class="field"><label for="set-timezone" data-i18n="Timezone">Timezone</label><select id="set-timezone" name="timezone" required></select></div>
+                <div class="field"><label for="set-low-stock" data-i18n="Default low stock alert level">Default low stock alert level</label><input id="set-low-stock" name="low_stock_default" type="number" min="0" step="1"></div>
+              </div>
+              <div class="field"><label for="set-footer" data-i18n="Receipt footer message">Receipt footer message</label><input id="set-footer" name="receipt_footer" type="text" maxlength="255" data-i18n-ph="Thank you for your business." placeholder="Thank you for your business."></div>
+              <button class="btn btn-primary" type="submit" data-i18n="Save settings">Save settings</button>
+              <p class="help" data-i18n="Amounts are shown in the selected currency everywhere (for example FRW 1,250). Reports use the selected timezone.">Amounts are shown in the selected currency everywhere (for example FRW 1,250). Reports use the selected timezone.</p>
+            </form>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div id="print-area"></div>
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+<script src="/js/ui.js?v=5" defer></script>
+<script src="/js/i18n.js?v=5" defer></script>
+<script src="/js/api.js?v=5" defer></script>
+<script src="/js/pos.js?v=5" defer></script>
+<script src="/js/expense.js?v=5" defer></script>
+<script src="/js/admin-users.js?v=5" defer></script>
+<script src="/js/admin-products.js?v=5" defer></script>
+<script src="/js/admin-categories.js?v=5" defer></script>
+<script src="/js/admin-settings.js?v=5" defer></script>
+<script src="/js/admin-transactions.js?v=5" defer></script>
+<script src="/js/admin-reports.js?v=5" defer></script>
+<script src="/js/admin-audit.js?v=5" defer></script>
+<script src="/js/admin.js?v=5" defer></script>
+</body>
+</html>

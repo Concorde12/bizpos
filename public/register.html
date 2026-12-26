@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="Create account - BizPOS">Create account - BizPOS</title>
+  <link rel="stylesheet" href="/css/styles.css?v=5">
+</head>
+<body>
+  <main class="auth-wrap">
+    <section class="auth-card">
+      <div class="auth-top">
+        <div class="brand"><span class="brand-badge">B</span><span data-business-name>BizPOS</span></div>
+        <div class="auth-tools">
+          <select class="lang-select" data-lang-select aria-label="Language">
+            <option value="en">English</option>
+            <option value="rw">Kinyarwanda</option>
+            <option value="fr">Français</option>
+          </select>
+          <button class="btn btn-secondary btn-sm icon-btn" type="button" data-theme-toggle>Dark mode</button>
+        </div>
+      </div>
+
+      <div id="register-view">
+        <h1 class="auth-title" data-i18n="Create an account">Create an account</h1>
+        <p class="auth-sub" data-i18n="An Admin must approve your account before you can sign in.">An Admin must approve your account before you can sign in.</p>
+        <div id="register-alert" class="alert hidden" role="alert"></div>
+        <form id="register-form" novalidate>
+          <div class="field">
+            <label for="reg-name" data-i18n="Full name">Full name</label>
+            <input id="reg-name" name="full_name" type="text" autocomplete="name" required maxlength="120">
+          </div>
+          <div class="field">
+            <label for="reg-email" data-i18n="Email">Email</label>
+            <input id="reg-email" name="email" type="email" autocomplete="email" required maxlength="255" placeholder="you@example.com">
+          </div>
+          <div class="field">
+            <label for="reg-password" data-i18n="Password">Password</label>
+            <input id="reg-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+            <p class="help" data-i18n="At least 8 characters. Include a letter and a number.">At least 8 characters. Include a letter and a number.</p>
+          </div>
+          <div class="field">
+            <label for="reg-confirm" data-i18n="Confirm password">Confirm password</label>
+            <input id="reg-confirm" name="confirm_password" type="password" autocomplete="new-password" required maxlength="128">
+          </div>
+          <button class="btn btn-primary btn-block" type="submit" id="register-submit" data-i18n="Create account">Create account</button>
+        </form>
+        <p class="auth-foot"><span data-i18n="Already have an account?">Already have an account?</span> <a href="/" data-i18n="Sign in">Sign in</a></p>
+      </div>
+
+      <div id="register-done" class="hidden">
+        <h1 class="auth-title" data-i18n="Registration received">Registration received</h1>
+        <p class="auth-sub"><span data-i18n="Your account">Your account</span> <strong id="register-done-email"></strong> <span data-i18n="is saved with status">is saved with status</span> <strong>PENDING</strong>.</p>
+        <div class="alert alert-info" data-i18n="An Admin must approve your account and assign your role (Admin or Staff). Until then, you cannot sign in.">An Admin must approve your account and assign your role (Admin or Staff). Until then, you cannot sign in.</div>
+        <a class="btn btn-primary btn-block" href="/" data-i18n="Back to sign in">Back to sign in</a>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <div id="print-area"></div>
+
+  <script src="/js/ui.js?v=5" defer></script>
+  <script src="/js/i18n.js?v=5" defer></script>
+  <script src="/js/api.js?v=5" defer></script>
+  <script src="/js/auth.js?v=5" defer></script>
+</body>
+</html>

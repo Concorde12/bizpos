@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="Waiting for Admin Approval - BizPOS">Waiting for Admin Approval - BizPOS</title>
+  <link rel="stylesheet" href="/css/styles.css?v=5">
+</head>
+<body>
+  <main class="auth-wrap">
+    <section class="auth-card">
+      <div class="auth-top">
+        <div class="brand"><span class="brand-badge">B</span><span data-business-name>BizPOS</span></div>
+        <div class="auth-tools">
+          <select class="lang-select" data-lang-select aria-label="Language">
+            <option value="en">English</option>
+            <option value="rw">Kinyarwanda</option>
+            <option value="fr">Français</option>
+          </select>
+          <button class="btn btn-secondary btn-sm icon-btn" type="button" data-theme-toggle>Dark mode</button>
+        </div>
+      </div>
+      <h1 class="auth-title" data-i18n="Waiting for Admin Approval">Waiting for Admin Approval</h1>
+      <p class="auth-sub" data-i18n="Your account is registered, but it is not active yet. An Admin must approve your account and assign your role (Admin or Staff).">Your account is registered, but it is not active yet. An Admin must approve your account and assign your role (Admin or Staff).</p>
+      <div id="pending-msg" class="alert alert-info" role="status" data-i18n="You cannot use the system until an Admin approves your account. Check again later.">You cannot use the system until an Admin approves your account. Check again later.</div>
+      <button class="btn btn-primary btn-block" type="button" id="pending-check" data-i18n="Check status again">Check status again</button>
+      <p class="auth-foot"><a href="/" data-i18n="Back to sign in">Back to sign in</a></p>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <div id="print-area"></div>
+
+  <script src="/js/ui.js?v=5" defer></script>
+  <script src="/js/i18n.js?v=5" defer></script>
+  <script src="/js/api.js?v=5" defer></script>
+  <script src="/js/auth.js?v=5" defer></script>
+</body>
+</html>

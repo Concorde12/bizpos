@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="Staff POS - BizPOS">Staff POS - BizPOS</title>
+  <link rel="stylesheet" href="/css/styles.css?v=5">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><span class="brand-badge">B</span><span data-business-name>BizPOS</span></div>
+    <nav class="sidebar-nav" id="staff-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-section="pos" type="button" data-i18n="Point of Sale">Point of Sale</button>
+      <button class="nav-item" data-section="products" type="button" data-i18n="Prices &amp; Stock">Prices &amp; Stock</button>
+      <button class="nav-item" data-section="expense" type="button" data-i18n="Log Expense">Log Expense</button>
+      <button class="nav-item" data-section="shift" type="button" data-i18n="My Shift Today">My Shift Today</button>
+    </nav>
+    <div class="sidebar-foot"><span data-i18n="Signed in as">Signed in as</span> <strong>Staff</strong></div>
+  </aside>
+  <div class="sidebar-scrim hidden" id="sidebar-scrim"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" data-i18n-aria="Open menu">&#9776;</button>
+      <h1 class="topbar-title" id="topbar-title" data-i18n="Point of Sale">Point of Sale</h1>
+      <div class="spacer"></div>
+      <span class="user-chip" id="user-chip"></span>
+      <select class="lang-select" data-lang-select aria-label="Language">
+        <option value="en">English</option>
+        <option value="rw">Kinyarwanda</option>
+        <option value="fr">Français</option>
+      </select>
+      <button class="btn btn-secondary btn-sm icon-btn" type="button" data-theme-toggle>Dark mode</button>
+      <button class="btn btn-secondary btn-sm" id="change-password-btn" type="button" data-i18n="Password">Password</button>
+      <button class="btn btn-secondary btn-sm" id="logout-btn" type="button" data-i18n="Sign out">Sign out</button>
+    </header>
+
+    <main class="content">
+
+      <!-- ============ POS ============ -->
+      <section id="section-pos" class="section active">
+        <div class="page-head"><div><h2 data-i18n="Quick sale">Quick sale</h2><p class="muted" data-i18n="Tap items, choose a payment method, and complete the sale.">Tap items, choose a payment method, and complete the sale.</p></div></div>
+        <div id="pos-app"></div>
+      </section>
+
+      <!-- ============ PRODUCTS (staff view: prices and stock only) ============ -->
+      <section id="section-products" class="section">
+        <div class="card">
+          <div class="card-header"><h3 data-i18n="Product prices &amp; stock availability">Product prices &amp; stock availability</h3><button class="btn btn-secondary btn-sm" id="sp-refresh" type="button" data-i18n="Refresh">Refresh</button></div>
+          <div class="card-body">
+            <form id="sp-filters" class="filter-bar">
+              <div class="field"><label for="sp-search" data-i18n="Search">Search</label><input id="sp-search" type="search" data-i18n-ph="Name or SKU" placeholder="Name or SKU" maxlength="100"></div>
+              <div class="field"><label for="sp-category" data-i18n="Category">Category</label><select id="sp-category"><option value="" data-i18n="All categories">All categories</option></select></div>
+              <button class="btn btn-primary btn-sm" type="submit" data-i18n="Apply">Apply</button>
+            </form>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="sp-table">
+              <thead><tr><th data-i18n="SKU / ID">SKU / ID</th><th data-i18n="Name">Name</th><th data-i18n="Category">Category</th><th data-i18n="Type">Type</th><th class="num" data-i18n="Price">Price</th><th data-i18n="Availability">Availability</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <p class="help mt-sm" data-i18n="Cost prices, profit and supplier details are hidden for Staff accounts.">Cost prices, profit and supplier details are hidden for Staff accounts.</p>
+      </section>
+
+      <!-- ============ EXPENSE ============ -->
+      <section id="section-expense" class="section">
+        <div class="card">
+          <div class="card-header"><h3 data-i18n="Log a basic expense">Log a basic expense</h3></div>
+          <div class="card-body">
+            <div id="expense-alert" class="alert hidden" role="alert"></div>
+            <form id="expense-form" novalidate>
+              <div class="form-row">
+                <div class="field"><label for="exp-category" data-i18n="Category">Category</label>
+                  <select id="exp-category" name="category" required>
+                    <option value="Transport" data-i18n="Transport">Transport</option>
+                    <option value="Supplies" data-i18n="Supplies">Supplies</option>
+                    <option value="Utilities" data-i18n="Utilities">Utilities</option>
+                    <option value="Maintenance" data-i18n="Maintenance">Maintenance</option>
+                    <option value="Other" data-i18n="Other">Other</option>
+                  </select>
+                </div>
+                <div class="field"><label for="exp-amount" data-i18n="Amount">Amount</label><input id="exp-amount" name="total_amount" type="number" min="0.01" step="0.01" required></div>
+              </div>
+              <div class="field"><label for="exp-desc" data-i18n="Description">Description</label><input id="exp-desc" name="description" type="text" maxlength="160" required data-i18n-ph="e.g. Taxi fare for stock pickup" placeholder="e.g. Taxi fare for stock pickup"></div>
+              <div class="form-row">
+                <div class="field"><label for="exp-method" data-i18n="Payment method">Payment method</label>
+                  <select id="exp-method" name="payment_method" required><option value="Cash" data-i18n="Cash">Cash</option><option value="Mobile Money" data-i18n="Mobile Money">Mobile Money</option><option value="Bank/Card" data-i18n="Bank/Card">Bank/Card</option></select>
+                </div>
+                <div class="field"><label for="exp-note" data-i18n="Reference note">Reference note</label><input id="exp-note" name="reference_note" type="text" maxlength="500" data-i18n-ph="Optional" placeholder="Optional"></div>
+              </div>
+              <button class="btn btn-primary" type="submit" data-i18n="Record expense">Record expense</button>
+            </form>
+          </div>
+        </div>
+        <p class="help mt-sm" data-i18n="Your expense appears in the ledger and in the Admin reports.">Your expense appears in the ledger and in the Admin reports.</p>
+      </section>
+
+      <!-- ============ MY SHIFT ============ -->
+      <section id="section-shift" class="section">
+        <div class="page-head">
+          <div><h2 data-i18n="My shift today">My shift today</h2><p class="muted" id="shift-date"></p></div>
+          <div class="page-actions"><button class="btn btn-secondary btn-sm" id="shift-refresh" type="button" data-i18n="Refresh">Refresh</button></div>
+        </div>
+        <div class="kpi-grid" id="shift-kpis"></div>
+        <div class="grid-2 mt">
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="My totals by payment method">My totals by payment method</h3></div>
+            <div class="table-wrap">
+              <table class="table" id="shift-payment">
+                <thead><tr><th data-i18n="Method">Method</th><th class="num" data-i18n="Sales">Sales</th><th class="num" data-i18n="Refunds">Refunds</th><th class="num" data-i18n="Expenses">Expenses</th><th class="num" data-i18n="Net cash">Net cash</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="Shift notes">Shift notes</h3></div>
+            <div class="card-body">
+              <p class="muted" data-i18n-html="This summary shows only the sales and expenses that <strong>you</strong> recorded today, and no voided rows.">This summary shows only the sales and expenses that <strong>you</strong> recorded today, and no voided rows.</p>
+              <p class="muted" data-i18n="Cost, profit and margin figures are not shown to Staff accounts.">Cost, profit and margin figures are not shown to Staff accounts.</p>
+              <p class="muted" data-i18n="Refunds and stock purchases are handled by an Admin.">Refunds and stock purchases are handled by an Admin.</p>
+            </div>
+          </div>
+        </div>
+        <div class="card mt">
+          <div class="card-header"><h3 data-i18n="My transactions today">My transactions today</h3></div>
+          <div class="table-wrap">
+            <table class="table" id="shift-table">
+              <thead><tr><th data-i18n="Time">Time</th><th data-i18n="Type">Type</th><th data-i18n="Item">Item</th><th class="num" data-i18n="Qty">Qty</th><th class="num" data-i18n="Unit price">Unit price</th><th class="num" data-i18n="Total">Total</th><th data-i18n="Payment">Payment</th><th data-i18n="Status">Status</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div id="print-area"></div>
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+<script src="/js/ui.js?v=5" defer></script>
+<script src="/js/i18n.js?v=5" defer></script>
+<script src="/js/api.js?v=5" defer></script>
+<script src="/js/pos.js?v=5" defer></script>
+<script src="/js/expense.js?v=5" defer></script>
+<script src="/js/staff.js?v=5" defer></script>
+</body>
+</html>
