@@ -57,6 +57,11 @@ public class UserService {
             }
             if (!key.isEmpty()) out.add(key);
         }
+        // Rights that need the product list always include it
+        if (out.contains(Permissions.PRODUCTS_MANAGE) || out.contains(Permissions.PURCHASES_CREATE)
+                || out.contains(Permissions.TRANSACTIONS_VOID)) {
+            out.add(Permissions.PRODUCTS_VIEW);
+        }
         // Keep the catalog order stable
         List<String> ordered = new ArrayList<>();
         for (String key : Permissions.ALL) if (out.contains(key)) ordered.add(key);

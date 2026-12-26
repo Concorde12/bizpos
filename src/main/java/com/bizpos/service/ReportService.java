@@ -47,6 +47,7 @@ public class ReportService {
         BigDecimal amount = BigDecimal.ZERO;
         BigDecimal cost = BigDecimal.ZERO;
         int count = 0;
+        int units = 0;
     }
 
     private static BigDecimal r2(BigDecimal v) {
@@ -79,6 +80,7 @@ public class ReportService {
             TypeTotal t = totals.get(String.valueOf(row.get("type")));
             if (t == null) continue;
             t.count = toInt(row.get("tx_count"));
+            t.units = toInt(row.get("units"));
             t.amount = r2(Money.toBig(row.get("amount")));
             t.cost = r2(Money.toBig(row.get("cost")));
         }
@@ -115,6 +117,9 @@ public class ReportService {
         summary.put("money_out", moneyOut);
         summary.put("net_cash_flow", netCashFlow);
         summary.put("transaction_count", transactionCount);
+        summary.put("units_sold", totals.get("SALE").units);
+        summary.put("units_refunded", totals.get("REFUND").units);
+        summary.put("units_purchased", totals.get("PURCHASE").units);
         summary.put("counts", Maps.of(
                 "sales", totals.get("SALE").count,
                 "refunds", totals.get("REFUND").count,
@@ -256,6 +261,8 @@ public class ReportService {
                 rows.add(Maps.of("metric", "Period", "value", reportFrom + " to " + reportTo));
                 rows.add(Maps.of("metric", "Total Revenue (Sales - Refunds)", "value", summary.get("total_revenue")));
                 rows.add(Maps.of("metric", "Sales Total", "value", summary.get("sales_total")));
+                rows.add(Maps.of("metric", "Units Sold (items)", "value", summary.get("units_sold")));
+                rows.add(Maps.of("metric", "Units Purchased (items)", "value", summary.get("units_purchased")));
                 rows.add(Maps.of("metric", "Refunds Total", "value", summary.get("refunds_total")));
                 rows.add(Maps.of("metric", "COGS (sold items)", "value", summary.get("cogs")));
                 rows.add(Maps.of("metric", "Gross Profit", "value", summary.get("gross_profit")));

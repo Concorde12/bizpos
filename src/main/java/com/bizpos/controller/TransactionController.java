@@ -5,7 +5,6 @@ import com.bizpos.dto.TransactionDtos.PurchaseRequest;
 import com.bizpos.dto.TransactionDtos.RefundRequest;
 import com.bizpos.dto.TransactionDtos.SaleRequest;
 import com.bizpos.dto.TransactionDtos.VoidRequest;
-import com.bizpos.security.AdminOnly;
 import com.bizpos.security.AuthInterceptor;
 import com.bizpos.security.AuthUser;
 import com.bizpos.security.Permissions;
@@ -78,7 +77,8 @@ public class TransactionController {
 
     /** Admin only: stock purchase. */
     @PostMapping("/purchase")
-    @AdminOnly
+    @RequirePermission(Permissions.PURCHASES_CREATE)
+    
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> purchase(@Valid @RequestBody PurchaseRequest req,
                                         @RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser admin,
@@ -88,7 +88,8 @@ public class TransactionController {
 
     /** Admin only: refund. */
     @PostMapping("/refund")
-    @AdminOnly
+    @RequirePermission(Permissions.TRANSACTIONS_VOID)
+    
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> refund(@Valid @RequestBody RefundRequest req,
                                       @RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser admin,
@@ -98,7 +99,8 @@ public class TransactionController {
 
     /** Admin only: void (soft delete) with a required reason. */
     @PostMapping("/{id}/void")
-    @AdminOnly
+    @RequirePermission(Permissions.TRANSACTIONS_VOID)
+    
     public Map<String, Object> voidTransaction(@PathVariable long id, @Valid @RequestBody VoidRequest req,
                                                @RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser admin,
                                                HttpServletRequest http) {

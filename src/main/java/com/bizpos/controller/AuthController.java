@@ -8,6 +8,7 @@ import com.bizpos.security.AuthInterceptor;
 import com.bizpos.security.AuthUser;
 import com.bizpos.security.Cookies;
 import com.bizpos.security.CsrfFilter;
+import com.bizpos.security.Permissions;
 import com.bizpos.service.AuthService;
 import com.bizpos.util.Maps;
 import com.bizpos.util.Web;
@@ -85,6 +86,7 @@ public class AuthController {
                 "role", user.role(),
                 "job_title", user.jobTitle() == null ? "" : user.jobTitle(),
                 "permissions", user.permissions(),
+                "permission_details", Permissions.details(user.permissions()),
                 "status", user.status()));
     }
 

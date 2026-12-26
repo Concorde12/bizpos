@@ -65,6 +65,12 @@ public final class Permissions {
                 .toList();
     }
 
+    /** Friendly key/label pairs for the permissions a user holds, in catalog order. */
+    public static List<Map<String, Object>> details(java.util.Collection<String> granted) {
+        Set<String> held = granted == null ? Set.of() : Set.copyOf(granted);
+        return catalog().stream().filter(item -> held.contains(String.valueOf(item.get("key")))).toList();
+    }
+
     public static List<String> parse(String csv) {
         if (csv == null || csv.isBlank()) return List.of();
         return java.util.Arrays.stream(csv.split(","))

@@ -3,6 +3,7 @@ package com.bizpos.service;
 import com.bizpos.model.ProductRow;
 import com.bizpos.model.TransactionRow;
 import com.bizpos.model.UserRow;
+import com.bizpos.security.AuthUser;
 import com.bizpos.security.Permissions;
 import com.bizpos.util.Money;
 
@@ -20,6 +21,22 @@ import java.util.Map;
 public final class Serializers {
 
     private Serializers() {
+    }
+
+    /**
+     * Viewer level for cost, margin and profit fields.
+     * "Admin" hides nothing. A Staff account sees these fields only when the
+     * Admin gave it a permission that needs them (reports, products, purchases, ledger).
+     */
+    public static String viewer(AuthUser user) {
+        if (user == null) return "Staff";
+        if ("Admin".equals(user.role())) return "Admin";
+        java.util.Set<String> p = user.permissions();
+        if (p != null && (p.contains(Permissions.REPORTS_VIEW) || p.contains(Permissions.PRODUCTS_MANAGE)
+                || p.contains(Permissions.PURCHASES_CREATE) || p.contains(Permissions.TRANSACTIONS_VOID))) {
+            return "Admin";
+        }
+        return "Staff";
     }
 
     private static String iso(OffsetDateTime time) {

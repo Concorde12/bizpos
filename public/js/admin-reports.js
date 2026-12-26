@@ -62,6 +62,8 @@
     if (kpis) {
       kpis.innerHTML =
         kpi(t('Total Revenue'), App.money(s.total_revenue), App.esc(t('Sales')) + ' ' + App.money(s.sales_total) + ' - ' + App.esc(t('Refunds')) + ' ' + App.money(s.refunds_total), 'primary') +
+        kpi(t('Total Sales'), App.money(s.sales_total), App.num(s.counts.sales, 0) + ' ' + App.esc(t('sale(s)')) + (s.units_sold !== undefined ? '  |  ' + App.num(s.units_sold, 0) + ' ' + App.esc(t('item(s) sold')) : '')) +
+        kpi(t('Total Purchases'), App.money(s.purchases_total), App.num(s.counts.purchases, 0) + ' ' + App.esc(t('purchase(s)')) + (s.units_purchased !== undefined ? '  |  ' + App.num(s.units_purchased, 0) + ' ' + App.esc(t('item(s) purchased')) : '')) +
         kpi(t('COGS'), App.money(s.cogs), App.esc(t('Cost of items sold (net of refunds)'))) +
         kpi(t('Gross Profit'), App.money(s.gross_profit), App.esc(t('Gross margin')) + ' ' + App.num(s.gross_margin_percent, 1) + '%', s.gross_profit >= 0 ? 'pos' : 'neg') +
         kpi(t('Operating Expenses'), App.money(s.operating_expenses), App.num(s.counts.expenses, 0) + ' ' + App.esc(t('expense record(s)'))) +

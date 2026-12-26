@@ -1,6 +1,5 @@
 package com.bizpos.controller;
 
-import com.bizpos.security.AdminOnly;
 import com.bizpos.security.AuthInterceptor;
 import com.bizpos.security.AuthUser;
 import com.bizpos.security.Permissions;
@@ -43,8 +42,7 @@ public class ReportController {
 
     /** Admin only: full financial report. */
     @GetMapping("/summary")
-    @AdminOnly
-    @RequirePermission(Permissions.REPORTS_VIEW)
+        @RequirePermission(Permissions.REPORTS_VIEW)
     public Map<String, Object> summary(@RequestParam(required = false) String period,
                                        @RequestParam(required = false) String date,
                                        @RequestParam(required = false) String from,
@@ -54,8 +52,7 @@ public class ReportController {
 
     /** Admin only: CSV download. */
     @GetMapping("/export")
-    @AdminOnly
-    @RequirePermission(Permissions.REPORTS_VIEW)
+        @RequirePermission(Permissions.REPORTS_VIEW)
     public void export(@RequestParam(required = false) String period,
                        @RequestParam(required = false) String date,
                        @RequestParam(required = false) String from,
@@ -74,8 +71,7 @@ public class ReportController {
 
     /** Admin only: PDF download. lang = en | rw | fr (default en). */
     @GetMapping("/pdf")
-    @AdminOnly
-    @RequirePermission(Permissions.REPORTS_VIEW)
+        @RequirePermission(Permissions.REPORTS_VIEW)
     public void pdf(@RequestParam(required = false) String period,
                     @RequestParam(required = false) String date,
                     @RequestParam(required = false) String from,

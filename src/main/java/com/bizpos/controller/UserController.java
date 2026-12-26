@@ -3,7 +3,8 @@ package com.bizpos.controller;
 import com.bizpos.dto.UserDtos.ApproveRequest;
 import com.bizpos.dto.UserDtos.RejectRequest;
 import com.bizpos.dto.UserDtos.UpdateAccessRequest;
-import com.bizpos.security.AdminOnly;
+import com.bizpos.security.Permissions;
+import com.bizpos.security.RequirePermission;
 import com.bizpos.security.AuthInterceptor;
 import com.bizpos.security.AuthUser;
 import com.bizpos.service.UserService;
@@ -22,10 +23,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-/** Admin only: user approvals, job titles, and role/permission (RBAC) management. */
+/** Admin or Staff with users.manage: user approvals, job titles, and role/permission (RBAC) management. */
 @RestController
 @RequestMapping("/api/users")
-@AdminOnly
+@RequirePermission(Permissions.USERS_MANAGE)
 public class UserController {
 
     private final UserService userService;

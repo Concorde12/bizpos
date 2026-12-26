@@ -1,4 +1,6 @@
-/* Staff dashboard shell: quick sale POS, price/stock lookup, expense log, own shift summary. */
+/* Staff dashboard shell.
+   Sections show only when the Admin gave the matching right (RBAC).
+   "My Account" always shows the signed-in user's role, job title and rights. */
 (function () {
   'use strict';
 
@@ -6,27 +8,111 @@
   var t = App.t;
 
   var TITLES = {
+    account: 'My Account',
     pos: 'Point of Sale',
-    products: 'Prices & Stock',
+    prices: 'Prices & Stock',
+    products: 'Products & Services',
+    categories: 'Categories',
+    purchase: 'Record Purchase',
+    transactions: 'Transactions',
     expense: 'Log Expense',
     shift: 'My Shift Today',
+    reports: 'Reports',
+    users: 'Users & Roles',
+    audit: 'Audit Log',
+    settings: 'Settings',
   };
 
-  // RBAC: which section needs which permission
+  // RBAC: which section needs which permission. null = always available.
   var SECTION_PERMS = {
     pos: 'sales.create',
-    products: 'products.view',
+    prices: 'products.view',
+    products: 'products.manage',
+    categories: 'categories.manage',
+    purchase: 'purchases.create',
+    transactions: 'transactions.void',
     expense: 'expenses.create',
     shift: 'shift.view',
+    reports: 'reports.view',
+    users: 'users.manage',
+    audit: 'audit.view',
+    settings: 'settings.manage',
+    account: null,
   };
 
   function allowedSections() {
-    return Object.keys(SECTION_PERMS).filter(function (name) { return App.can(SECTION_PERMS[name]); });
+    var list = Object.keys(SECTION_PERMS).filter(function (name) {
+      var perm = SECTION_PERMS[name];
+      return perm === null || App.can(perm);
+    });
+    // The management screen already shows prices and stock.
+    if (list.indexOf('products') !== -1) {
+      list = list.filter(function (name) { return name !== 'prices'; });
+    }
+    // Keep "Point of Sale" first when allowed, then the rest in nav order.
+    return list;
+  }
+
+  function has(allowed, name) {
+    return allowed.indexOf(name) !== -1;
   }
 
   var productState = { search: '', category: '', products: [], categories: [] };
 
-  /* ---------------- Staff price/stock list ---------------- */
+  /* ---------------- Account: role and rights ---------------- */
+  function renderAccount() {
+    var body = document.getElementById('account-body');
+    if (!body) return;
+    var u = App.state.user || {};
+    var roleLabel = t(u.role || 'Staff');
+    var title = u.job_title || '';
+    var details = Array.isArray(u.permission_details) ? u.permission_details : [];
+    var perms = Array.isArray(u.permissions) ? u.permissions : [];
+
+    var profile =
+      '<div class="card">' +
+        '<div class="card-header"><h3>' + App.esc(t('Profile')) + '</h3>' +
+          '<span class="badge badge-info">' + App.esc(roleLabel) + '</span></div>' +
+        '<div class="card-body">' +
+          '<div class="kv">' +
+            '<div>' + App.esc(t('Full name')) + '</div><div>' + App.esc(u.full_name || '-') + '</div>' +
+            '<div>' + App.esc(t('Email')) + '</div><div>' + App.esc(u.email || '-') + '</div>' +
+            '<div>' + App.esc(t('Role')) + '</div><div>' + App.esc(roleLabel) + '</div>' +
+            '<div>' + App.esc(t('Job title')) + '</div><div>' + App.esc(title || '-') + '</div>' +
+            '<div>' + App.esc(t('Status')) + '</div><div>' + App.esc(t(u.status || 'ACTIVE')) + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    var rightsHtml;
+    if (u.role === 'Admin' || (!details.length && perms.length >= 12)) {
+      rightsHtml = '<div class="alert alert-info">' + App.esc(t('You have full access as Admin.')) + '</div>';
+    } else if (!details.length && !perms.length) {
+      rightsHtml = '<p class="empty">' + App.esc(t('No rights are assigned to your account yet. Ask an Admin.')) + '</p>';
+    } else {
+      var items = details.length
+        ? details.map(function (p) { return { key: p.key, label: t(p.label) }; })
+        : perms.map(function (key) { return { key: key, label: key }; });
+      rightsHtml = '<ul class="rights-list">' + items.map(function (p) {
+        return '<li><span class="rights-check" aria-hidden="true">&#10003;</span><span>' + App.esc(p.label) + '</span></li>';
+      }).join('') + '</ul>';
+    }
+
+    var rights =
+      '<div class="card mt">' +
+        '<div class="card-header"><h3>' + App.esc(t('Your rights')) + '</h3>' +
+          '<span class="badge">' + App.num(perms.length, 0) + '</span></div>' +
+        '<div class="card-body">' +
+          rightsHtml +
+          '<p class="help">' + App.esc(t('These are the rights your Admin gave you. They apply as soon as an Admin saves them.')) + '</p>' +
+          '<p class="help">' + App.esc(t('An Admin can change your role and rights at any time.')) + '</p>' +
+        '</div>' +
+      '</div>';
+
+    body.innerHTML = profile + rights;
+  }
+
+  /* ---------------- Prices list (read-only) ---------------- */
   function availabilityBadge(p) {
     if (p.is_misc) return '<span class="badge badge-info">' + App.esc(t('Service / available')) + '</span>';
     if (p.current_stock <= 0) return '<span class="badge badge-danger">' + App.esc(t('Out of stock')) + '</span>';
@@ -34,7 +120,7 @@
     return '<span class="badge badge-success">' + App.esc(t('In stock:')) + ' ' + App.num(p.current_stock, 0) + '</span>';
   }
 
-  function renderProducts() {
+  function renderPrices() {
     var tbody = document.querySelector('#sp-table tbody');
     if (!tbody) return;
     if (!productState.products.length) {
@@ -53,7 +139,7 @@
     }).join('');
   }
 
-  async function loadProducts() {
+  async function loadPrices() {
     try {
       var params = [];
       if (productState.search) params.push('search=' + encodeURIComponent(productState.search));
@@ -69,7 +155,7 @@
         }).join('');
         select.value = productState.categories.indexOf(current) !== -1 ? current : '';
       }
-      renderProducts();
+      renderPrices();
     } catch (err) {
       var tbody = document.querySelector('#sp-table tbody');
       if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="empty">' + App.esc(err.message) + '</td></tr>';
@@ -143,9 +229,10 @@
   }
 
   /* ---------------- Navigation ---------------- */
+  var allowed = [];
+
   function showSection(name) {
-    var allowed = allowedSections();
-    if (!TITLES[name] || allowed.indexOf(name) === -1) name = allowed[0] || 'pos';
+    if (!TITLES[name] || allowed.indexOf(name) === -1) name = allowed[0] || 'account';
     document.querySelectorAll('.section').forEach(function (sec) {
       sec.classList.toggle('active', sec.id === 'section-' + name);
     });
@@ -156,9 +243,18 @@
     if (title) title.textContent = t(TITLES[name]);
     closeSidebar();
 
-    if (name === 'pos' && App.POSInstance) App.POSInstance.refresh();
-    else if (name === 'products') loadProducts();
+    if (name === 'account') renderAccount();
+    else if (name === 'pos' && App.POSInstance) App.POSInstance.refresh();
+    else if (name === 'prices') loadPrices();
+    else if (name === 'products' && App.AdminProducts) App.AdminProducts.refresh();
+    else if (name === 'categories' && App.AdminCategories) App.AdminCategories.refresh();
+    else if (name === 'purchase' && App.AdminPurchase) App.AdminPurchase.refresh();
+    else if (name === 'transactions' && App.AdminTransactions) App.AdminTransactions.refresh();
     else if (name === 'shift') loadShift();
+    else if (name === 'reports' && App.AdminReports) App.AdminReports.refresh();
+    else if (name === 'users' && App.AdminUsers) App.AdminUsers.refresh();
+    else if (name === 'audit' && App.AdminAudit) App.AdminAudit.refresh();
+    else if (name === 'settings' && App.AdminSettings) App.AdminSettings.refresh();
   }
 
   function openSidebar() {
@@ -197,44 +293,36 @@
       return;
     }
 
-    var myTitle = App.state.user.job_title || t('Staff');
+    var me = App.state.user;
+    var roleLabel = t(me.role || 'Staff');
+    var myTitle = me.job_title || roleLabel;
     var chip = document.getElementById('user-chip');
-    if (chip) chip.textContent = App.state.user.full_name + ' - ' + myTitle;
-    var roleFoot = document.querySelector('.sidebar-foot strong');
-    if (roleFoot) roleFoot.textContent = myTitle;
+    if (chip) chip.textContent = me.full_name + (me.job_title ? ' (' + me.job_title + ')' : '') + ' - ' + roleLabel;
+    var roleFoot = document.getElementById('sidebar-role');
+    if (roleFoot) roleFoot.textContent = me.job_title ? me.job_title + ' (' + roleLabel + ')' : roleLabel;
+    var pill = document.getElementById('role-pill');
+    if (pill) pill.textContent = myTitle;
 
-    // RBAC: hide the nav items and sections the Admin has not allowed for this account
-    var allowed = allowedSections();
+    // RBAC: keep only the nav items and sections this account is allowed to use
+    allowed = allowedSections();
     document.querySelectorAll('#staff-nav .nav-item').forEach(function (btn) {
       var sec = btn.getAttribute('data-section');
-      var ok = allowed.indexOf(sec) !== -1;
-      btn.classList.toggle('hidden', !ok);
-      if (!ok) {
+      if (allowed.indexOf(sec) === -1) {
+        btn.remove();
         var section = document.getElementById('section-' + sec);
         if (section) section.remove();
       }
     });
-    if (!allowed.length) {
-      var firstSection = document.getElementById('section-pos');
-      if (firstSection) {
-        firstSection.classList.add('active');
-        firstSection.innerHTML = '<div class="card"><div class="card-body"><h3>' + App.esc(t('No permissions yet')) + '</h3>' +
-          '<p class="muted mt-sm">' + App.esc(t('Your account has no permissions. Ask an Admin to set your access.')) + '</p></div></div>';
-      }
-      var nav = document.getElementById('staff-nav');
-      if (nav) nav.classList.add('hidden');
-      return;
-    }
-    showSection(allowed[0]);
 
-    if (App.can('sales.create')) {
+    // Mount the parts this account can use
+    if (has(allowed, 'pos')) {
       App.POSInstance = App.POS.mount(document.getElementById('pos-app'), {
         onSale: function () {
           productState.products = [];
         },
       });
     }
-    if (App.can('expenses.create')) {
+    if (has(allowed, 'expense')) {
       App.Expense.mount(document.getElementById('expense-form'), {
         onSaved: function () {
           var sec = document.getElementById('section-shift');
@@ -242,6 +330,14 @@
         },
       });
     }
+    if (has(allowed, 'products') && App.AdminProducts) App.AdminProducts.init();
+    if (has(allowed, 'categories') && App.AdminCategories) App.AdminCategories.init();
+    if (has(allowed, 'purchase') && App.AdminPurchase) App.AdminPurchase.init();
+    if (has(allowed, 'transactions') && App.AdminTransactions) App.AdminTransactions.init();
+    if (has(allowed, 'reports') && App.AdminReports) App.AdminReports.init();
+    if (has(allowed, 'users') && App.AdminUsers) App.AdminUsers.init();
+    if (has(allowed, 'audit') && App.AdminAudit) App.AdminAudit.init();
+    if (has(allowed, 'settings') && App.AdminSettings) App.AdminSettings.init();
 
     var nav = document.getElementById('staff-nav');
     if (nav) {
@@ -250,24 +346,21 @@
         if (btn) showSection(btn.getAttribute('data-section'));
       });
     }
-    // Hide controls for sections this account cannot use
-    if (!App.can('sales.create') && document.getElementById('section-pos')) {
-      document.getElementById('section-pos').classList.remove('active');
-    }
+
     var menuBtn = document.getElementById('menu-btn');
     if (menuBtn) menuBtn.addEventListener('click', openSidebar);
     var scrim = document.getElementById('sidebar-scrim');
     if (scrim) scrim.addEventListener('click', closeSidebar);
 
-    var refreshBtn = document.getElementById('sp-refresh');
-    if (refreshBtn) refreshBtn.addEventListener('click', loadProducts);
+    var pricesRefresh = document.getElementById('sp-refresh');
+    if (pricesRefresh) pricesRefresh.addEventListener('click', loadPrices);
     var spForm = document.getElementById('sp-filters');
     if (spForm) {
       spForm.addEventListener('submit', function (e) {
         e.preventDefault();
         productState.search = document.getElementById('sp-search').value.trim();
         productState.category = document.getElementById('sp-category').value;
-        loadProducts();
+        loadPrices();
       });
     }
 
@@ -284,6 +377,12 @@
     }
     var pwBtn = document.getElementById('change-password-btn');
     if (pwBtn) pwBtn.addEventListener('click', App.changePasswordModal);
+    var accountPw = document.getElementById('account-pw-btn');
+    if (accountPw) accountPw.addEventListener('click', App.changePasswordModal);
+
+    // Default view: first allowed work section, or "My Account" when there is none.
+    var first = allowed.filter(function (name) { return name !== 'account'; })[0] || 'account';
+    showSection(first);
   }
 
   document.addEventListener('DOMContentLoaded', init);

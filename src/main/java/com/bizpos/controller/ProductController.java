@@ -2,7 +2,6 @@ package com.bizpos.controller;
 
 import com.bizpos.dto.ProductDtos.ProductRequest;
 import com.bizpos.dto.ProductDtos.StockAdjustRequest;
-import com.bizpos.security.AdminOnly;
 import com.bizpos.security.AuthInterceptor;
 import com.bizpos.security.AuthUser;
 import com.bizpos.security.Permissions;
@@ -55,7 +54,7 @@ public class ProductController {
     }
 
     @PostMapping
-    @AdminOnly
+    @RequirePermission(Permissions.PRODUCTS_MANAGE)
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> create(@Valid @RequestBody ProductRequest req,
                                       @RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser admin,
@@ -64,7 +63,7 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
-    @AdminOnly
+    @RequirePermission(Permissions.PRODUCTS_MANAGE)
     public Map<String, Object> update(@PathVariable int id, @Valid @RequestBody ProductRequest req,
                                       @RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser admin,
                                       HttpServletRequest http) {
@@ -72,7 +71,7 @@ public class ProductController {
     }
 
     @PatchMapping("/{id}/stock")
-    @AdminOnly
+    @RequirePermission(Permissions.PRODUCTS_MANAGE)
     public Map<String, Object> adjustStock(@PathVariable int id, @Valid @RequestBody StockAdjustRequest req,
                                            @RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser admin,
                                            HttpServletRequest http) {
@@ -81,7 +80,7 @@ public class ProductController {
 
     /** Restore a deactivated item. */
     @PatchMapping("/{id}/activate")
-    @AdminOnly
+    @RequirePermission(Permissions.PRODUCTS_MANAGE)
     public Map<String, Object> activate(@PathVariable int id,
                                         @RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser admin,
                                         HttpServletRequest http) {
@@ -90,7 +89,7 @@ public class ProductController {
 
     /** Soft delete only: marks the item inactive and keeps all history. */
     @DeleteMapping("/{id}")
-    @AdminOnly
+    @RequirePermission(Permissions.PRODUCTS_MANAGE)
     public Map<String, Object> deactivate(@PathVariable int id,
                                           @RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser admin,
                                           HttpServletRequest http) {

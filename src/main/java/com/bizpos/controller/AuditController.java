@@ -5,7 +5,8 @@ import com.bizpos.model.AuditRow;
 import com.bizpos.repository.AuditRepository;
 import com.bizpos.repository.AuditRepository.AuditPage;
 import com.bizpos.service.SettingsService;
-import com.bizpos.security.AdminOnly;
+import com.bizpos.security.Permissions;
+import com.bizpos.security.RequirePermission;
 import com.bizpos.util.ApiException;
 import com.bizpos.util.DateRange;
 import com.bizpos.util.Maps;
@@ -20,10 +21,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Admin only, read-only. Audit logs cannot be changed or deleted. */
+/** Admin or Staff with audit.view, read-only. Audit logs cannot be changed or deleted. */
 @RestController
 @RequestMapping("/api/audit-logs")
-@AdminOnly
+@RequirePermission(Permissions.AUDIT_VIEW)
 public class AuditController {
 
     private final AuditRepository auditRepository;

@@ -104,6 +104,7 @@ button, a, .nav-item, .tab, .product-tile, .stat-btn { touch-action: manipulatio
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
   background: var(--bg);
   color: var(--ink);
   font-size: 15px;
@@ -261,6 +262,12 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary)
 .topbar-title { font-size: 1.05rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 1.1rem; cursor: pointer; flex: none; }
 .user-chip { font-size: 0.82rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+.role-pill {
+  display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+  background: var(--primary-soft); color: var(--primary-dark); font-size: 0.72rem; font-weight: 700;
+  white-space: nowrap; max-width: 130px; overflow: hidden; text-overflow: ellipsis; flex: none;
+}
+[data-theme="dark"] .role-pill { color: #dbeafe; }
 .content { padding: 18px 16px 48px; max-width: 1400px; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .page-head p { margin: 2px 0 0; }
@@ -418,6 +425,11 @@ button.stat.primary { color: #fff; }
 .perm-check input { margin-top: 3px; flex: none; }
 .perm-tags { display: flex; flex-wrap: wrap; gap: 4px; max-width: 240px; }
 
+/* ---------- Account (rights list) ---------- */
+.rights-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rights-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9rem; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); overflow-wrap: anywhere; }
+.rights-check { color: var(--success); font-weight: 800; flex: none; }
+
 /* ---------- Misc ---------- */
 .notice-list { display: flex; flex-direction: column; gap: 8px; }
 .notice-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; font-size: 0.88rem; flex-wrap: wrap; }
@@ -505,10 +517,38 @@ button.stat.primary { color: #fff; }
   /* Toasts sit above the home bar and use the full width */
   .toast-container { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: none; }
 
-  .page-head { margin-bottom: 10px; }
-  .card-body.pager { gap: 8px; padding: 10px 12px; }
+  .page-head { margin-bottom: 10px; flex-direction: column; align-items: stretch; gap: 8px; }
+  .page-actions { flex-wrap: wrap; }
+  .card-body.pager { gap: 8px; padding: 10px 12px; flex-wrap: wrap; }
   .bars { height: 120px; }
   .perm-tags, .audit-json { max-width: 180px; }
+
+  /* Phone navigation drawer fits small screens and the home bar */
+  .sidebar { width: 280px; max-width: 86vw; }
+  .sidebar-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+
+  /* Tabs scroll sideways instead of piling up in many rows */
+  .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .tab { flex: none; min-height: 42px; }
+
+  /* Main action buttons span the full width for easy tapping */
+  .card-body form > .btn-primary,
+  .card-body form > .btn,
+  .filter-bar .btn { flex: 1 1 auto; }
+  .card-body form > button[type="submit"] { width: 100%; }
+
+  /* Report export links become a tidy vertical stack */
+  .filter-bar a.btn { width: 100%; }
+
+  /* Filter bars and forms stack cleanly */
+  .filter-bar { gap: 8px; }
+  .grid-2 { gap: 12px; }
+}
+
+@media (max-width: 420px) {
+  .topbar .btn { padding: 7px 9px; font-size: 0.78rem; min-height: 38px; }
+  .topbar .lang-select { min-height: 38px; }
+  .role-pill { max-width: 92px; font-size: 0.68rem; }
 }
 
 @media (max-width: 360px) {

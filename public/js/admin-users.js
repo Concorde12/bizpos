@@ -141,6 +141,16 @@
     var update = function () { wrap.classList.toggle('hidden', role.value === 'Admin'); };
     role.addEventListener('change', update);
     update();
+    // Rights that need the product list also tick "View product prices and stock".
+    modal.form.querySelectorAll('input[name="permissions"]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        if (!cb.checked) return;
+        if (cb.value === 'products.manage' || cb.value === 'purchases.create' || cb.value === 'transactions.void') {
+          var view = modal.form.querySelector('input[name="permissions"][value="products.view"]');
+          if (view) view.checked = true;
+        }
+      });
+    });
   }
 
   function openApprove(user) {

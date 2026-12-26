@@ -5,6 +5,7 @@ import com.bizpos.dto.ProductDtos.StockAdjustRequest;
 import com.bizpos.model.ProductRow;
 import com.bizpos.repository.ProductRepository;
 import com.bizpos.security.AuthUser;
+import com.bizpos.security.Permissions;
 import com.bizpos.util.ApiException;
 import com.bizpos.util.Maps;
 import com.bizpos.util.Money;
@@ -45,20 +46,22 @@ public class ProductService {
         if (search.length() > 100) search = search.substring(0, 100);
         String category = categoryInput == null ? "" : categoryInput.trim();
         boolean lowStockOnly = flag(lowStockInput);
-        boolean includeInactive = "Admin".equals(user.role()) && flag(includeInactiveInput);
+        boolean includeInactive = ("Admin".equals(user.role()) || user.permissions().contains(Permissions.PRODUCTS_MANAGE))
+                && flag(includeInactiveInput);
 
         List<Map<String, Object>> list = products.list(search, category, lowStockOnly, includeInactive)
-                .stream().map(p -> Serializers.product(p, user.role())).toList();
+                .stream().map(p -> Serializers.product(p, Serializers.viewer(user))).toList();
         return Maps.of("products", list, "categories", products.listCategories());
     }
 
     public Map<String, Object> getProduct(AuthUser user, int id) {
         ProductRow row = products.findById(id)
                 .orElseThrow(() -> new ApiException(404, "Product not found.", "NOT_FOUND"));
-        if (!row.isActive() && !"Admin".equals(user.role())) {
+        if (!row.isActive() && !"Admin".equals(user.role())
+                && !user.permissions().contains(Permissions.PRODUCTS_MANAGE)) {
             throw new ApiException(404, "Product not found.", "NOT_FOUND");
         }
-        return Maps.of("product", Serializers.product(row, user.role()));
+        return Maps.of("product", Serializers.product(row, Serializers.viewer(user)));
     }
 
     @Transactional

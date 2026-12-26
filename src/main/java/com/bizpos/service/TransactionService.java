@@ -13,6 +13,7 @@ import com.bizpos.repository.TransactionRepository;
 import com.bizpos.repository.TransactionRepository.TxFilter;
 import com.bizpos.repository.TransactionRepository.TxInsert;
 import com.bizpos.security.AuthUser;
+import com.bizpos.security.Permissions;
 import com.bizpos.util.ApiException;
 import com.bizpos.util.DateRange;
 import com.bizpos.util.Maps;
@@ -166,7 +167,7 @@ public class TransactionService {
                 ip));
 
         List<Map<String, Object>> txMaps = createdRows.stream()
-                .map(r -> Serializers.transaction(r, user.role())).toList();
+                .map(r -> Serializers.transaction(r, Serializers.viewer(user))).toList();
         int itemCount = createdRows.stream().mapToInt(TransactionRow::quantity).sum();
 
         Map<String, Object> receipt = Maps.of(
@@ -272,7 +273,7 @@ public class TransactionService {
                         "payment_method", paymentMethod, "reference_note", referenceNote),
                 ip));
 
-        return Maps.of("transaction", Serializers.transaction(row, user.role()), "message", "Expense recorded.");
+        return Maps.of("transaction", Serializers.transaction(row, Serializers.viewer(user)), "message", "Expense recorded.");
     }
 
     /** Admin only: refund (part of) a SALE. Restocks tracked items. */
@@ -391,7 +392,11 @@ public class TransactionService {
         int page = Math.max(1, parseInt(pageInput, 1));
         int limit = Math.min(Math.max(1, parseInt(limitInput, 25)), 100);
 
-        if (!"Admin".equals(user.role())) {
+        boolean fullLedger = "Admin".equals(user.role())
+                || user.permissions().contains(Permissions.REPORTS_VIEW)
+                || user.permissions().contains(Permissions.TRANSACTIONS_VOID)
+                || user.permissions().contains(Permissions.PURCHASES_CREATE);
+        if (!fullLedger) {
             String today = DateRange.todayIn(settings.zone());
             TxFilter filter = new TxFilter();
             filter.createdBy = user.id();
@@ -443,7 +448,7 @@ public class TransactionService {
 
         int total = transactions.count(filter);
         List<Map<String, Object>> list = transactions.list(filter).stream()
-                .map(r -> Serializers.transaction(r, "Admin")).toList();
+                .map(r -> Serializers.transaction(r, Serializers.viewer(user))).toList();
         return Maps.of("transactions", list, "pagination",
                 Maps.of("page", page, "limit", limit, "total", total,
                         "total_pages", Math.max(1, (int) Math.ceil(total / (double) limit))));
@@ -452,10 +457,14 @@ public class TransactionService {
     public Map<String, Object> getTransaction(AuthUser user, long id) {
         TransactionRow row = transactions.findById(id)
                 .orElseThrow(() -> new ApiException(404, "Transaction not found.", "NOT_FOUND"));
-        if (!"Admin".equals(user.role()) && row.createdBy() != user.id()) {
+        boolean fullLedger = "Admin".equals(user.role())
+                || user.permissions().contains(Permissions.REPORTS_VIEW)
+                || user.permissions().contains(Permissions.TRANSACTIONS_VOID)
+                || user.permissions().contains(Permissions.PURCHASES_CREATE);
+        if (!fullLedger && row.createdBy() != user.id()) {
             throw new ApiException(403, "You can only view your own transactions.", "FORBIDDEN");
         }
-        return Maps.of("transaction", Serializers.transaction(row, user.role()));
+        return Maps.of("transaction", Serializers.transaction(row, Serializers.viewer(user)));
     }
 
     private static int parseInt(String value, int fallback) {

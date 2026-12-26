@@ -1,7 +1,8 @@
 package com.bizpos.controller;
 
 import com.bizpos.dto.CategoryDtos.CategoryRequest;
-import com.bizpos.security.AdminOnly;
+import com.bizpos.security.Permissions;
+import com.bizpos.security.RequirePermission;
 import com.bizpos.security.AuthInterceptor;
 import com.bizpos.security.AuthUser;
 import com.bizpos.service.CategoryService;
@@ -37,13 +38,13 @@ public class CategoryController {
     @GetMapping
     public Map<String, Object> list(@RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser user,
                                     @RequestParam(name = "include_inactive", required = false) String includeInactive) {
-        boolean include = "Admin".equals(user.role()) && includeInactive != null
+        boolean include = ("Admin".equals(user.role()) || user.permissions().contains(Permissions.CATEGORIES_MANAGE)) && includeInactive != null
                 && includeInactive.trim().equalsIgnoreCase("true");
         return categoryService.list(include);
     }
 
     @PostMapping
-    @AdminOnly
+    @RequirePermission(Permissions.CATEGORIES_MANAGE)
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> create(@Valid @RequestBody CategoryRequest req,
                                       @RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser admin,
@@ -52,7 +53,7 @@ public class CategoryController {
     }
 
     @PutMapping("/{id}")
-    @AdminOnly
+    @RequirePermission(Permissions.CATEGORIES_MANAGE)
     public Map<String, Object> update(@PathVariable int id, @Valid @RequestBody CategoryRequest req,
                                       @RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser admin,
                                       HttpServletRequest http) {
@@ -60,7 +61,7 @@ public class CategoryController {
     }
 
     @PatchMapping("/{id}/restore")
-    @AdminOnly
+    @RequirePermission(Permissions.CATEGORIES_MANAGE)
     public Map<String, Object> restore(@PathVariable int id,
                                        @RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser admin,
                                        HttpServletRequest http) {
@@ -69,7 +70,7 @@ public class CategoryController {
 
     /** Soft delete: category becomes inactive. Products keep their category text. */
     @DeleteMapping("/{id}")
-    @AdminOnly
+    @RequirePermission(Permissions.CATEGORIES_MANAGE)
     public Map<String, Object> deactivate(@PathVariable int id,
                                           @RequestAttribute(AuthInterceptor.AUTH_USER) AuthUser admin,
                                           HttpServletRequest http) {

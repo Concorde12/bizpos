@@ -521,6 +521,26 @@
       "No permissions yet": "Nta burenganzira buhari",
       "Your account has no permissions. Ask an Admin to set your access.": "Konti yawe nta burenganzira ifite. Saba umuyobozi agushyirireho uburenganzira.",
 
+      /* ---------- Account and rights ---------- */
+      "My Account": "Konti yanjye",
+      "Your account and rights": "Konti yawe n'uburenganzira bwawe",
+      "Profile": "Umwirondoro",
+      "Your rights": "Uburenganzira bwawe",
+      "You have full access as Admin.": "Ufite uburenganzira bwose nka Admin.",
+      "No rights are assigned to your account yet. Ask an Admin.": "Nta burenganzira burafiwe konti yawe. Saba umuyobozi.",
+      "These are the rights your Admin gave you. They apply as soon as an Admin saves them.": "Abo ni uburenganzira umuyobozi yaguhaye. Bikora ako kanya umuyobozi abibika.",
+      "An Admin can change your role and rights at any time.": "Umuyobozi ashobora guhindura uruhare rwawe n'uburenganzira bwawe igihe icyo ari cyo.",
+      "Cost prices, profit and supplier details are hidden unless an Admin gives you the rights that need them.": "Igiciro cy'ubuguzi, inyungu n'amakuru y'utanga ibicuruzwa ntibigaragazwa keretse umuyobozi yaguhaye uburenganzira bubikenewe.",
+      "Total Sales": "Kugurisha byose",
+      "Total Purchases": "Amagura yose",
+      "sale(s)": "kugurisha",
+      "purchase(s)": "amagura",
+      "item(s) sold": "ibicuruzwa byagurishijwe",
+      "item(s) purchased": "ibicuruzwa byaguzwe",
+      "An Admin sets job titles and chooses role permissions. You cannot change your own role or permissions.": "Umuyobozi agena imyanya n'uburenganzira. Ntushobora guhindura uruhare rwawe cyangwa uburenganzira bwawe.",
+      "Void and Refund always ask for a reason. Voided rows stay in the ledger and are left out of reports.": "Guhagarika no gusubiza bisaba impamvu. Ibikorwa byahagaritswe biguma mu gitabo ariko ntibijya muri raporo.",
+      "Your expense appears in the ledger and in the reports.": "Ikoreshwa ryawe rigaragara mu gitabo no muri raporo.",
+
       /* ---------- Data values ---------- */
       "ACTIVE": "IRAKORA",
       "PENDING": "BITEGEREJE",
@@ -1071,6 +1091,26 @@
       "You have not recorded any transactions today.": "Vous n'avez enregistré aucune transaction aujourd'hui.",
       "No permissions yet": "Aucune permission",
       "Your account has no permissions. Ask an Admin to set your access.": "Votre compte n'a aucune permission. Demandez à un Admin de définir votre accès.",
+
+      /* ---------- Account and rights ---------- */
+      "My Account": "Mon compte",
+      "Your account and rights": "Votre compte et vos droits",
+      "Profile": "Profil",
+      "Your rights": "Vos droits",
+      "You have full access as Admin.": "Vous avez un accès complet en tant qu'Admin.",
+      "No rights are assigned to your account yet. Ask an Admin.": "Aucun droit n'est encore attribué à votre compte. Demandez à un Admin.",
+      "These are the rights your Admin gave you. They apply as soon as an Admin saves them.": "Voici les droits que votre Admin vous a donnés. Ils s'appliquent dès que l'Admin les enregistre.",
+      "An Admin can change your role and rights at any time.": "Un Admin peut modifier votre rôle et vos droits à tout moment.",
+      "Cost prices, profit and supplier details are hidden unless an Admin gives you the rights that need them.": "Les prix d'achat, le bénéfice et le fournisseur sont masqués sauf si un Admin vous donne les droits nécessaires.",
+      "Total Sales": "Ventes totales",
+      "Total Purchases": "Achats totaux",
+      "sale(s)": "vente(s)",
+      "purchase(s)": "achat(s)",
+      "item(s) sold": "article(s) vendu(s)",
+      "item(s) purchased": "article(s) acheté(s)",
+      "An Admin sets job titles and chooses role permissions. You cannot change your own role or permissions.": "Un Admin définit les titres et choisit les permissions. Vous ne pouvez pas modifier votre propre rôle ni vos permissions.",
+      "Void and Refund always ask for a reason. Voided rows stay in the ledger and are left out of reports.": "L'annulation et le remboursement demandent toujours une raison. Les lignes annulées restent dans le registre mais sont exclues des rapports.",
+      "Your expense appears in the ledger and in the reports.": "Votre dépense apparaît dans le registre et dans les rapports.",
 
       /* ---------- Data values ---------- */
       "ACTIVE": "ACTIF",

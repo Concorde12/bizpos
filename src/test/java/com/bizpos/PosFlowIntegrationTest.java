@@ -512,6 +512,8 @@ class PosFlowIntegrationTest {
         assertEquals(200, staffMe.status(), staffMe.raw());
         assertEquals("Cashier", staffMe.body().path("user").path("job_title").asText());
         assertTrue(staffMe.raw().contains("products.view"));
+        assertTrue(staffMe.raw().contains("permission_details"), "account response must list rights with labels");
+        assertTrue(staffMe.raw().contains("View product prices and stock"));
         assertFalse(staffMe.raw().contains("sales.create"));
         // No permissions at all: product list is blocked too
         assertEquals(200, call(admin, "PATCH", "/api/users/" + staffId, Map.of("permissions", List.of())).status());
@@ -520,6 +522,25 @@ class PosFlowIntegrationTest {
         assertEquals(200, call(admin, "PATCH", "/api/users/" + staffId,
                 Map.of("permissions", List.of("sales.create", "products.view", "expenses.create", "shift.view"))).status());
         assertEquals(200, call(staff, "GET", "/api/products", null).status());
+
+        // ---- RBAC grants: reports.view and products.manage give real access ----
+        Resp grant = call(admin, "PATCH", "/api/users/" + staffId,
+                Map.of("permissions", List.of("reports.view", "products.manage")));
+        assertEquals(200, grant.status(), grant.raw());
+        assertTrue(grant.raw().contains("products.view"), "products.manage must imply products.view");
+        Resp staffReport = call(staff, "GET", "/api/reports/summary?period=monthly", null);
+        assertEquals(200, staffReport.status(), staffReport.raw());
+        assertTrue(staffReport.raw().contains("purchases_total"));
+        assertTrue(staffReport.raw().contains("gross_profit"));
+        assertTrue(staffReport.raw().contains("units_sold"));
+        Resp staffMeGranted = call(staff, "GET", "/api/auth/me", null);
+        assertEquals(200, staffMeGranted.status(), staffMeGranted.raw());
+        assertTrue(staffMeGranted.raw().contains("reports.view"));
+        assertTrue(staffMeGranted.raw().contains("View financial reports and export CSV"));
+        // Restore the default Staff permissions: the report is blocked again
+        assertEquals(200, call(admin, "PATCH", "/api/users/" + staffId,
+                Map.of("permissions", List.of("sales.create", "products.view", "expenses.create", "shift.view"))).status());
+        assertCode(call(staff, "GET", "/api/reports/summary?period=monthly", null), 403, "FORBIDDEN");
 
         // ---- Reactivate a deactivated product ----
         Resp reactivate = call(admin, "PATCH", "/api/products/" + serviceId + "/activate", null);

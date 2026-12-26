@@ -25,6 +25,7 @@ public class ReportRepository {
     public List<Map<String, Object>> totals(String tz, String from, String to) {
         return jdbc.queryForList("""
                 SELECT t.type, COUNT(*)::int AS tx_count,
+                       COALESCE(SUM(t.quantity), 0)::int AS units,
                        COALESCE(SUM(t.total_amount), 0) AS amount,
                        COALESCE(SUM(t.unit_cost_snapshot * t.quantity), 0) AS cost
                 FROM transactions t
