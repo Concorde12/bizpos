@@ -426,6 +426,10 @@ button.stat.primary { color: #fff; }
 .perm-tags { display: flex; flex-wrap: wrap; gap: 4px; max-width: 240px; }
 
 /* ---------- Account (rights list) ---------- */
+.month-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin: 6px 0 8px; }
+.month-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); cursor: pointer; font-size: 0.88rem; min-height: 42px; user-select: none; }
+.month-chip input { margin: 0; }
+.month-chip.on { border-color: var(--primary, #2563eb); background: var(--info-soft, #e0edff); font-weight: 600; }
 .rights-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .rights-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9rem; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); overflow-wrap: anywhere; }
 .rights-check { color: var(--success); font-weight: 800; flex: none; }

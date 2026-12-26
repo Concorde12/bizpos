@@ -64,13 +64,30 @@ public class ReportService {
      *   Net Cash Flow      = Sales - (Purchases + Expenses + Refunds)
      */
     public Map<String, Object> summaryFor(String period, String date, String from, String to) {
-        String tz = settings.timezone();
         DateRange.Range range = DateRange.resolve(period, date, from, to, settings.zone());
+        return buildReport(range, null);
+    }
 
-        List<Map<String, Object>> totalRows = reports.totals(tz, range.from(), range.to());
-        List<Map<String, Object>> categoryRows = reports.byCategory(tz, range.from(), range.to());
-        List<Map<String, Object>> paymentRows = reports.byPaymentMethod(tz, range.from(), range.to());
-        List<Map<String, Object>> dailyRows = reports.daily(tz, range.from(), range.to());
+    /** Report over one or more calendar months (YYYY-MM list, already validated and sorted). */
+    public Map<String, Object> summaryForMonths(List<String> months) {
+        java.time.YearMonth first = java.time.YearMonth.parse(months.get(0));
+        java.time.YearMonth last = java.time.YearMonth.parse(months.get(months.size() - 1));
+        String from = first.atDay(1).toString();
+        String to = last.atEndOfMonth().toString();
+        List<String> labels = months.stream().map(DateRange::monthLabel).toList();
+        String label = labels.size() <= 3 ? String.join(", ", labels)
+                : String.join(", ", labels.subList(0, 2)) + " + " + (labels.size() - 2) + " more month(s)";
+        DateRange.Range range = new DateRange.Range("months", from, to, label);
+        return buildReport(range, months);
+    }
+
+    private Map<String, Object> buildReport(DateRange.Range range, List<String> months) {
+        String tz = settings.timezone();
+
+        List<Map<String, Object>> totalRows = reports.totals(tz, range.from(), range.to(), months);
+        List<Map<String, Object>> categoryRows = reports.byCategory(tz, range.from(), range.to(), months);
+        List<Map<String, Object>> paymentRows = reports.byPaymentMethod(tz, range.from(), range.to(), months);
+        List<Map<String, Object>> dailyRows = reports.daily(tz, range.from(), range.to(), months);
 
         Map<String, TypeTotal> totals = new LinkedHashMap<>();
         for (String type : List.of("SALE", "PURCHASE", "EXPENSE", "REFUND")) {

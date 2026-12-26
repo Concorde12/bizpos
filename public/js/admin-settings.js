@@ -45,6 +45,8 @@
     if (footer) footer.value = s.receipt_footer || '';
     var low = document.getElementById('set-low-stock');
     if (low) low.value = s.low_stock_default || '5';
+    var shiftCash = document.getElementById('set-shift-cash');
+    if (shiftCash) shiftCash.checked = s.shift_cash_control !== 'false';
   }
 
   function syncCurrencyFields() {
@@ -91,6 +93,7 @@
         timezone: form.elements.timezone.value,
         receipt_footer: form.elements.receipt_footer.value.trim(),
         low_stock_default: form.elements.low_stock_default.value,
+        shift_cash_control: form.elements.shift_cash.checked ? 'true' : 'false',
       };
       if (!payload.business_name) {
         App.showAlert(alertEl, t('Business name is required.'), 'error');

@@ -83,6 +83,7 @@ public class TransactionRepository {
         public String to;
         public String search;
         public Integer createdBy;
+        public List<String> months; // optional YYYY-MM list
         public int page = 1;
         public int limit = 25;
     }
@@ -161,6 +162,19 @@ public class TransactionRepository {
             params.add(f.to);
         }
 
+        if (f.months != null && !f.months.isEmpty()) {
+            StringBuilder in = new StringBuilder();
+            List<Object> monthParams = new ArrayList<>();
+            for (String month : f.months) {
+                if (in.length() > 0) in.append(", ");
+                in.append("CAST(? AS text)");
+                monthParams.add(month);
+            }
+            where.add("to_char((t.created_at AT TIME ZONE ?)::date, 'YYYY-MM') IN (" + in + ")");
+            params.add(f.tz == null ? "UTC" : f.tz);
+            params.addAll(monthParams);
+        }
+
         if (f.search != null && !f.search.isBlank()) {
             String like = "%" + escapeLike(f.search.trim()) + "%";
             where.add("(t.item_or_service_name ILIKE ? OR COALESCE(t.reference_note, '') ILIKE ? OR t.category ILIKE ?)");
@@ -215,6 +229,21 @@ public class TransactionRepository {
                   AND is_voided = FALSE
                   AND (created_at AT TIME ZONE ?)::date = CAST(? AS date)
                 GROUP BY type, payment_method
+                """, userId, tz, date);
+    }
+
+    /** Cash-only movements for one user on one business day (for the shift float and close). */
+    public Map<String, Object> cashTotals(int userId, String tz, String date) {
+        return jdbc.queryForMap("""
+                SELECT COALESCE(SUM(CASE WHEN type = 'SALE' THEN total_amount ELSE 0 END), 0) AS cash_sales,
+                       COALESCE(SUM(CASE WHEN type = 'REFUND' THEN total_amount ELSE 0 END), 0) AS cash_refunds,
+                       COALESCE(SUM(CASE WHEN type = 'EXPENSE' THEN total_amount ELSE 0 END), 0) AS cash_expenses,
+                       COALESCE(SUM(CASE WHEN type = 'PURCHASE' THEN total_amount ELSE 0 END), 0) AS cash_purchases
+                FROM transactions
+                WHERE created_by = ?
+                  AND is_voided = FALSE
+                  AND payment_method = 'Cash'
+                  AND (created_at AT TIME ZONE ?)::date = CAST(? AS date)
                 """, userId, tz, date);
     }
 }

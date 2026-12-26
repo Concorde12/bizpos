@@ -23,6 +23,60 @@
   // Last loaded overview data, used by the KPI detail modals
   var last = { report: null, expenses: null };
 
+  // Overview months picker: the Admin can tick one or many months.
+  var monthState = { year: new Date().getFullYear(), selected: [] };
+  var MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  function ymKey(year, monthIndex) { return year + '-' + pad2(monthIndex + 1); }
+
+  function monthsCsv() {
+    return monthState.selected.slice().sort().join(',');
+  }
+
+  function renderMonthPicker() {
+    var yearSel = document.getElementById('ov-year');
+    var grid = document.getElementById('ov-months');
+    if (!yearSel || !grid) return;
+    var now = new Date();
+    var years = [];
+    for (var y = now.getFullYear(); y >= now.getFullYear() - 4; y--) years.push(y);
+    monthState.selected.forEach(function (key) {
+      var yy = Number(key.slice(0, 4));
+      if (years.indexOf(yy) === -1) years.push(yy);
+    });
+    years.sort(function (a, b) { return b - a; });
+    yearSel.innerHTML = years.map(function (yr) {
+      return '<option value="' + yr + '">' + yr + '</option>';
+    }).join('');
+    yearSel.value = String(monthState.year);
+    grid.innerHTML = MONTH_NAMES.map(function (name, idx) {
+      var key = ymKey(monthState.year, idx);
+      var on = monthState.selected.indexOf(key) !== -1;
+      return '<label class="month-chip' + (on ? ' on' : '') + '">' +
+        '<input type="checkbox" data-month="' + key + '"' + (on ? ' checked' : '') + '>' +
+        '<span>' + App.esc(t(name)) + '</span></label>';
+    }).join('');
+    var count = document.getElementById('ov-month-count');
+    if (count) count.textContent = monthState.selected.length + ' ' + t('month(s)');
+  }
+
+  function initMonthPicker() {
+    if (!monthState.selected.length) {
+      var now = new Date();
+      monthState.year = now.getFullYear();
+      monthState.selected = [ymKey(now.getFullYear(), now.getMonth())];
+    }
+    renderMonthPicker();
+  }
+
+  function overviewQuery() {
+    if (monthState.selected.length) {
+      return 'months=' + encodeURIComponent(monthsCsv());
+    }
+    return 'period=monthly';
+  }
+
   App.Admin = {
     currentSection: 'overview',
     markOverviewStale: function () { overviewStale = true; },
@@ -66,15 +120,20 @@
   function findKpi(key) { return document.querySelector('#ov-kpis [data-kpi="' + key + '"]'); }
 
   async function loadPeriodExpenses(report) {
-    if (last.expenses && last.expenses.from === report.from && last.expenses.to === report.to) return last.expenses;
+    var key = monthState.selected.length ? 'm:' + monthsCsv() : 'r:' + report.from + ':' + report.to;
+    if (last.expenses && last.expenses.key === key) return last.expenses;
     var params = new URLSearchParams();
     params.set('type', 'EXPENSE');
     params.set('status', 'active');
-    params.set('from', report.from);
-    params.set('to', report.to);
     params.set('limit', '50');
+    if (monthState.selected.length) {
+      params.set('months', monthsCsv());
+    } else {
+      params.set('from', report.from);
+      params.set('to', report.to);
+    }
     var data = await App.api('/transactions?' + params.toString());
-    last.expenses = { from: report.from, to: report.to, rows: data.transactions || [] };
+    last.expenses = { key: key, rows: data.transactions || [] };
     return last.expenses;
   }
 
@@ -193,7 +252,7 @@
     overviewStale = false;
     try {
       var results = await Promise.all([
-        App.api('/reports/summary?period=monthly'),
+        App.api('/reports/summary?' + overviewQuery()),
         App.api('/products?low_stock=true'),
         App.api('/users?status=PENDING'),
         App.api('/transactions?limit=8'),
@@ -382,6 +441,55 @@
 
     var refreshBtn = document.getElementById('ov-refresh');
     if (refreshBtn) refreshBtn.addEventListener('click', loadOverview);
+
+    // Overview month picker (multi-select)
+    initMonthPicker();
+    var yearSel = document.getElementById('ov-year');
+    if (yearSel) {
+      yearSel.addEventListener('change', function () {
+        monthState.year = Number(yearSel.value);
+        renderMonthPicker();
+      });
+    }
+    var monthGrid = document.getElementById('ov-months');
+    if (monthGrid) {
+      monthGrid.addEventListener('change', function (e) {
+        if (!e.target.matches('[data-month]')) return;
+        var key = e.target.getAttribute('data-month');
+        var idx = monthState.selected.indexOf(key);
+        if (e.target.checked && idx === -1) {
+          monthState.selected.push(key);
+        } else if (!e.target.checked && idx !== -1) {
+          if (monthState.selected.length === 1) {
+            e.target.checked = true;
+            App.toast(t('Pick at least one month.'), 'warn');
+            return;
+          }
+          monthState.selected.splice(idx, 1);
+        }
+        monthState.selected.sort();
+        renderMonthPicker();
+        loadOverview();
+      });
+    }
+    var thisMonthBtn = document.getElementById('ov-this-month');
+    if (thisMonthBtn) {
+      thisMonthBtn.addEventListener('click', function () {
+        var now = new Date();
+        monthState.year = now.getFullYear();
+        monthState.selected = [ymKey(now.getFullYear(), now.getMonth())];
+        renderMonthPicker();
+        loadOverview();
+      });
+    }
+    var allYearBtn = document.getElementById('ov-all-year');
+    if (allYearBtn) {
+      allYearBtn.addEventListener('click', function () {
+        monthState.selected = MONTH_NAMES.map(function (_, idx) { return ymKey(monthState.year, idx); });
+        renderMonthPicker();
+        loadOverview();
+      });
+    }
 
     var logoutBtn = document.getElementById('logout-btn');
     if (logoutBtn) {

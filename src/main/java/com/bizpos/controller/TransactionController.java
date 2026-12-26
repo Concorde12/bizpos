@@ -45,8 +45,9 @@ public class TransactionController {
                                     @RequestParam(required = false) String status,
                                     @RequestParam(required = false) String from,
                                     @RequestParam(required = false) String to,
+                                    @RequestParam(required = false) String months,
                                     @RequestParam(required = false) String search) {
-        return transactionService.listTransactions(user, page, limit, type, paymentMethod, status, from, to, search);
+        return transactionService.listTransactions(user, page, limit, type, paymentMethod, status, from, to, search, months);
     }
 
     @GetMapping("/{id}")

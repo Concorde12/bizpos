@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n="Admin Dashboard - BizPOS">Admin Dashboard - BizPOS</title>
-  <link rel="stylesheet" href="/css/styles.css?v=7">
+  <link rel="stylesheet" href="/css/styles.css?v=8">
 </head>
 <body>
 <div class="app">
@@ -51,7 +51,21 @@
           <div><h2 data-i18n="Business overview">Business overview</h2><p class="muted" id="ov-range" data-i18n="This month">This month</p></div>
           <div class="page-actions"><button class="btn btn-secondary btn-sm" id="ov-refresh" type="button" data-i18n="Refresh">Refresh</button></div>
         </div>
-        <div class="kpi-grid" id="ov-kpis"></div>
+        <div class="card">
+          <div class="card-header"><h3 data-i18n="Months to include">Months to include</h3><span class="badge badge-info" id="ov-month-count"></span></div>
+          <div class="card-body">
+            <div class="filter-bar">
+              <div class="field"><label for="ov-year" data-i18n="Year">Year</label><select id="ov-year"></select></div>
+              <div class="btn-row">
+                <button class="btn btn-secondary btn-sm" id="ov-this-month" type="button" data-i18n="This month">This month</button>
+                <button class="btn btn-secondary btn-sm" id="ov-all-year" type="button" data-i18n="All year">All year</button>
+              </div>
+            </div>
+            <div class="month-grid" id="ov-months" role="group" aria-label="Months"></div>
+            <p class="help" data-i18n="Tick one or more months. The overview adds them together.">Tick one or more months. The overview adds them together.</p>
+          </div>
+        </div>
+        <div class="kpi-grid mt" id="ov-kpis"></div>
         <div class="grid-2 mt">
           <div class="card">
             <div class="card-header"><h3 data-i18n="Low stock alerts">Low stock alerts</h3><span class="badge badge-warn" id="ov-low-count">0</span></div>
@@ -379,6 +393,8 @@
                   <option>EXPENSE_CREATED</option>
                   <option>REFUND_CREATED</option>
                   <option>TRANSACTION_VOIDED</option>
+                  <option>SHIFT_OPENED</option>
+                  <option>SHIFT_CLOSED</option>
                 </select>
               </div>
               <div class="field"><label for="audit-from" data-i18n="From">From</label><input id="audit-from" type="date"></div>
@@ -427,6 +443,8 @@
                 <div class="field"><label for="set-low-stock" data-i18n="Default low stock alert level">Default low stock alert level</label><input id="set-low-stock" name="low_stock_default" type="number" min="0" step="1"></div>
               </div>
               <div class="field"><label for="set-footer" data-i18n="Receipt footer message">Receipt footer message</label><input id="set-footer" name="receipt_footer" type="text" maxlength="255" data-i18n-ph="Thank you for your business." placeholder="Thank you for your business."></div>
+              <label class="check mt"><input type="checkbox" id="set-shift-cash"> <span data-i18n="Track cash in hand and shift close (count cash and show the gap)">Track cash in hand and shift close (count cash and show the gap)</span></label>
+              <p class="help" data-i18n="When this is off, Staff do not see the cash float and shift close form.">When this is off, Staff do not see the cash float and shift close form.</p>
               <button class="btn btn-primary" type="submit" data-i18n="Save settings">Save settings</button>
               <p class="help" data-i18n="Amounts are shown in the selected currency everywhere (for example FRW 1,250). Reports use the selected timezone.">Amounts are shown in the selected currency everywhere (for example FRW 1,250). Reports use the selected timezone.</p>
             </form>
@@ -441,18 +459,18 @@
 <div id="print-area"></div>
 <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-<script src="/js/ui.js?v=7" defer></script>
-<script src="/js/i18n.js?v=7" defer></script>
-<script src="/js/api.js?v=7" defer></script>
-<script src="/js/pos.js?v=7" defer></script>
-<script src="/js/expense.js?v=7" defer></script>
-<script src="/js/admin-users.js?v=7" defer></script>
-<script src="/js/admin-products.js?v=7" defer></script>
-<script src="/js/admin-categories.js?v=7" defer></script>
-<script src="/js/admin-settings.js?v=7" defer></script>
-<script src="/js/admin-transactions.js?v=7" defer></script>
-<script src="/js/admin-reports.js?v=7" defer></script>
-<script src="/js/admin-audit.js?v=7" defer></script>
-<script src="/js/admin.js?v=7" defer></script>
+<script src="/js/ui.js?v=8" defer></script>
+<script src="/js/i18n.js?v=8" defer></script>
+<script src="/js/api.js?v=8" defer></script>
+<script src="/js/pos.js?v=8" defer></script>
+<script src="/js/expense.js?v=8" defer></script>
+<script src="/js/admin-users.js?v=8" defer></script>
+<script src="/js/admin-products.js?v=8" defer></script>
+<script src="/js/admin-categories.js?v=8" defer></script>
+<script src="/js/admin-settings.js?v=8" defer></script>
+<script src="/js/admin-transactions.js?v=8" defer></script>
+<script src="/js/admin-reports.js?v=8" defer></script>
+<script src="/js/admin-audit.js?v=8" defer></script>
+<script src="/js/admin.js?v=8" defer></script>
 </body>
 </html>

@@ -37,7 +37,7 @@ public class SettingsService {
     private static final Set<String> EDITABLE = Set.of(
             "business_name", "business_address", "business_phone", "business_email",
             "currency_code", "currency_symbol", "currency_decimals", "timezone",
-            "receipt_footer", "low_stock_default");
+            "receipt_footer", "low_stock_default", "shift_cash_control");
 
     private static final List<String> TIMEZONES = List.of(
             "Africa/Kigali", "Africa/Nairobi", "Africa/Kampala", "Africa/Dar_es_Salaam",
@@ -65,6 +65,7 @@ public class SettingsService {
         map.put("timezone", "Africa/Kigali");
         map.put("receipt_footer", "Thank you for your business.");
         map.put("low_stock_default", "5");
+        map.put("shift_cash_control", "true");
         return map;
     }
 
@@ -121,6 +122,10 @@ public class SettingsService {
         }
     }
 
+    public boolean shiftCashControl() {
+        return !"false".equalsIgnoreCase(get("shift_cash_control", "true"));
+    }
+
     /** The public fields the frontend needs, also used by /api/config. */
     public Map<String, Object> publicConfig() {
         Map<String, String> s = all();
@@ -136,6 +141,7 @@ public class SettingsService {
         out.put("currency_decimals", currencyDecimals());
         out.put("timezone", timezone());
         out.put("receipt_footer", s.get("receipt_footer"));
+        out.put("shift_cash_control", shiftCashControl());
         return out;
     }
 
@@ -204,6 +210,13 @@ public class SettingsService {
             } catch (NumberFormatException ex) {
                 throw new ApiException(422, "Low stock default must be a whole number of 0 or more.", "VALIDATION_ERROR");
             }
+        }
+        if (clean.containsKey("shift_cash_control")) {
+            String raw = clean.get("shift_cash_control").toLowerCase();
+            if (!raw.equals("true") && !raw.equals("false")) {
+                throw new ApiException(422, "Shift cash control must be true or false.", "VALIDATION_ERROR");
+            }
+            clean.put("shift_cash_control", raw);
         }
         if (clean.containsKey("currency_code")) {
             Currency found = null;

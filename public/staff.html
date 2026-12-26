@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <title data-i18n="Staff POS - BizPOS">Staff POS - BizPOS</title>
-  <link rel="stylesheet" href="/css/styles.css?v=7">
+  <link rel="stylesheet" href="/css/styles.css?v=8">
 </head>
 <body>
 <div class="app">
@@ -253,7 +253,11 @@
           <div><h2 data-i18n="My shift today">My shift today</h2><p class="muted" id="shift-date"></p></div>
           <div class="page-actions"><button class="btn btn-secondary btn-sm" id="shift-refresh" type="button" data-i18n="Refresh">Refresh</button></div>
         </div>
-        <div class="kpi-grid" id="shift-kpis"></div>
+        <div class="card" id="shift-cash-card">
+          <div class="card-header"><h3 data-i18n="Cash in hand and shift close">Cash in hand and shift close</h3><span class="badge" id="shift-status"></span></div>
+          <div class="card-body" id="shift-cash-body"><p class="muted" data-i18n="Loading...">Loading...</p></div>
+        </div>
+        <div class="kpi-grid mt" id="shift-kpis"></div>
         <div class="grid-2 mt">
           <div class="card">
             <div class="card-header"><h3 data-i18n="My totals by payment method">My totals by payment method</h3></div>
@@ -411,6 +415,8 @@
                   <option>EXPENSE_CREATED</option>
                   <option>REFUND_CREATED</option>
                   <option>TRANSACTION_VOIDED</option>
+                  <option>SHIFT_OPENED</option>
+                  <option>SHIFT_CLOSED</option>
                 </select>
               </div>
               <div class="field"><label for="audit-from" data-i18n="From">From</label><input id="audit-from" type="date"></div>
@@ -473,18 +479,18 @@
 <div id="print-area"></div>
 <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-<script src="/js/ui.js?v=7" defer></script>
-<script src="/js/i18n.js?v=7" defer></script>
-<script src="/js/api.js?v=7" defer></script>
-<script src="/js/pos.js?v=7" defer></script>
-<script src="/js/expense.js?v=7" defer></script>
-<script src="/js/admin-users.js?v=7" defer></script>
-<script src="/js/admin-products.js?v=7" defer></script>
-<script src="/js/admin-categories.js?v=7" defer></script>
-<script src="/js/admin-settings.js?v=7" defer></script>
-<script src="/js/admin-transactions.js?v=7" defer></script>
-<script src="/js/admin-reports.js?v=7" defer></script>
-<script src="/js/admin-audit.js?v=7" defer></script>
-<script src="/js/staff.js?v=7" defer></script>
+<script src="/js/ui.js?v=8" defer></script>
+<script src="/js/i18n.js?v=8" defer></script>
+<script src="/js/api.js?v=8" defer></script>
+<script src="/js/pos.js?v=8" defer></script>
+<script src="/js/expense.js?v=8" defer></script>
+<script src="/js/admin-users.js?v=8" defer></script>
+<script src="/js/admin-products.js?v=8" defer></script>
+<script src="/js/admin-categories.js?v=8" defer></script>
+<script src="/js/admin-settings.js?v=8" defer></script>
+<script src="/js/admin-transactions.js?v=8" defer></script>
+<script src="/js/admin-reports.js?v=8" defer></script>
+<script src="/js/admin-audit.js?v=8" defer></script>
+<script src="/js/staff.js?v=8" defer></script>
 </body>
 </html>

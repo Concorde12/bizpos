@@ -40,6 +40,38 @@ public final class DateRange {
         }
     }
 
+    /** Parse a comma separated list of YYYY-MM months. Returns them sorted and unique. */
+    public static java.util.List<String> parseMonths(String csv) {
+        if (csv == null || csv.isBlank()) {
+            throw new ApiException(422, "Choose at least one month.", "INVALID_MONTHS");
+        }
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String token : csv.split(",")) {
+            String text = token.trim();
+            if (text.isEmpty()) continue;
+            try {
+                String norm = java.time.YearMonth.parse(text).toString();
+                if (!out.contains(norm)) out.add(norm);
+            } catch (DateTimeParseException ex) {
+                throw new ApiException(422, "Each month must be in YYYY-MM form.", "INVALID_MONTHS");
+            }
+        }
+        if (out.isEmpty()) {
+            throw new ApiException(422, "Choose at least one month.", "INVALID_MONTHS");
+        }
+        if (out.size() > 36) {
+            throw new ApiException(422, "Choose at most 36 months.", "INVALID_MONTHS");
+        }
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    /** English label for a YYYY-MM month, for example "January 2026". */
+    public static String monthLabel(String month) {
+        java.time.YearMonth ym = java.time.YearMonth.parse(month);
+        return ym.getMonth().getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH) + " " + ym.getYear();
+    }
+
     public static Range resolve(String periodInput, String dateInput, String fromInput, String toInput, ZoneId zone) {
         String period = periodInput == null || periodInput.isBlank() ? "monthly" : periodInput.trim().toLowerCase(Locale.ROOT);
         LocalDate base = dateInput == null || dateInput.isBlank() ? LocalDate.now(zone) : parseDate(dateInput, "Date");

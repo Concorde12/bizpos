@@ -7,6 +7,14 @@
   var App = window.App;
   var t = App.t;
 
+  var OPEN_SUMMARY_KEY = 'bizpos_open_summary';
+  function prefersSummaryOnOpen() {
+    try { return localStorage.getItem(OPEN_SUMMARY_KEY) !== '0'; } catch (err) { return true; }
+  }
+  function setSummaryPref(on) {
+    try { localStorage.setItem(OPEN_SUMMARY_KEY, on ? '1' : '0'); } catch (err) { /* ignore */ }
+  }
+
   var TITLES = {
     account: 'My Account',
     pos: 'Point of Sale',
@@ -109,7 +117,27 @@
         '</div>' +
       '</div>';
 
-    body.innerHTML = profile + rights;
+    var portal =
+      '<div class="card mt">' +
+        '<div class="card-header"><h3>' + App.esc(t('Portal')) + '</h3></div>' +
+        '<div class="card-body">' +
+          '<label class="check"><input type="checkbox" id="acc-open-summary"' + (prefersSummaryOnOpen() ? ' checked' : '') + '> ' +
+            '<span>' + App.esc(t('Show my summary when I open my portal')) + '</span></label>' +
+          '<p class="help">' + App.esc(t('The summary is your own sales, expenses and cash for today.')) + '</p>' +
+        '</div>' +
+      '</div>';
+
+    body.innerHTML = profile + rights + portal;
+
+    var pref = document.getElementById('acc-open-summary');
+    if (pref) {
+      pref.addEventListener('change', function () {
+        setSummaryPref(pref.checked);
+        App.toast(pref.checked
+          ? t('The summary will show when you open your portal.')
+          : t('The summary will not show when you open your portal.'), 'success');
+      });
+    }
   }
 
   /* ---------------- Prices list (read-only) ---------------- */
@@ -219,10 +247,159 @@
     }
   }
 
+  /* ---------------- Shift cash: opening float, expected cash, close, gap ---------------- */
+  function gapText(difference) {
+    if (difference === null || difference === undefined) return '';
+    var value = Number(difference);
+    if (Math.abs(value) < 0.005) return t('No gap');
+    if (value > 0) return t('More than expected (surplus)');
+    return t('Less than expected (shortage)');
+  }
+
+  function renderShiftCash(s) {
+    var body = document.getElementById('shift-cash-body');
+    var badge = document.getElementById('shift-status');
+    if (!body) return;
+    if (!s) {
+      body.innerHTML = '<p class="empty">' + App.esc(t('Shift data is not available.')) + '</p>';
+      return;
+    }
+    if (!s.cash_control) {
+      if (badge) badge.className = 'badge';
+      if (badge) badge.textContent = '';
+      body.innerHTML = '<p class="muted">' + App.esc(t('Cash float tracking is turned off. An Admin can turn it on in Settings.')) + '</p>';
+      return;
+    }
+
+    if (!s.status) {
+      if (badge) { badge.className = 'badge badge-warn'; badge.textContent = t('Shift not started'); }
+      body.innerHTML =
+        '<p class="muted">' + App.esc(t('Enter the money in hand at the start of the day.')) + '</p>' +
+        '<form id="shift-open-form" novalidate>' +
+          '<div class="form-row">' +
+            '<div class="field"><label for="shift-opening">' + App.esc(t('Money in hand at start')) + '</label>' +
+              '<input id="shift-opening" type="number" min="0" step="0.01" inputmode="decimal" required></div>' +
+            '<div class="field"><label for="shift-open-note">' + App.esc(t('Note (optional)')) + '</label>' +
+              '<input id="shift-open-note" type="text" maxlength="255"></div>' +
+          '</div>' +
+          '<button class="btn btn-primary" type="submit">' + App.esc(t('Start shift')) + '</button>' +
+        '</form>';
+      var openForm = document.getElementById('shift-open-form');
+      openForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var raw = document.getElementById('shift-opening').value.trim();
+        if (raw === '' || !isFinite(Number(raw)) || Number(raw) < 0) {
+          App.toast(t('Enter the money in hand at the start of the day.'), 'warn');
+          return;
+        }
+        var btn = openForm.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        try {
+          await App.api('/shifts/open', {
+            method: 'POST',
+            body: { opening_cash: Number(raw), note: document.getElementById('shift-open-note').value.trim() || null },
+          });
+          App.toast(t('Shift opened. Enter today\u0027s sales and expenses as usual.'), 'success');
+          await loadShift();
+        } catch (err) {
+          App.toast(err.message, 'error');
+          btn.disabled = false;
+        }
+      });
+      return;
+    }
+
+    if (s.status === 'OPEN') {
+      if (badge) { badge.className = 'badge badge-success'; badge.textContent = t('Shift open'); }
+      body.innerHTML =
+        '<div class="kv">' +
+          '<div>' + App.esc(t('Money in hand at start')) + '</div><div>' + App.money(s.opening_cash) + '</div>' +
+          '<div>' + App.esc(t('Cash sales')) + '</div><div>+ ' + App.money(s.cash_sales) + '</div>' +
+          '<div>' + App.esc(t('Cash refunds')) + '</div><div>- ' + App.money(s.cash_refunds) + '</div>' +
+          '<div>' + App.esc(t('Cash expenses')) + '</div><div>- ' + App.money(s.cash_expenses) + '</div>' +
+          '<div>' + App.esc(t('Cash purchases')) + '</div><div>- ' + App.money(s.cash_purchases) + '</div>' +
+          '<div>' + App.esc(t('Expected cash in hand')) + '</div><div><strong>' + App.money(s.expected_cash) + '</strong></div>' +
+        '</div>' +
+        '<form id="shift-close-form" class="mt" novalidate>' +
+          '<div class="form-row">' +
+            '<div class="field"><label for="shift-counted">' + App.esc(t('Counted money in hand (optional)')) + '</label>' +
+              '<input id="shift-counted" type="number" min="0" step="0.01" inputmode="decimal" placeholder="' + App.esc(t('Leave empty: the system fills the expected amount')) + '"></div>' +
+            '<div class="field"><label for="shift-close-note">' + App.esc(t('Note (optional)')) + '</label>' +
+              '<input id="shift-close-note" type="text" maxlength="255"></div>' +
+          '</div>' +
+          '<p class="help" id="shift-gap-preview">' + App.esc(t('The system will use the expected amount.')) + '</p>' +
+          '<button class="btn btn-primary" type="submit">' + App.esc(t('Close shift')) + '</button>' +
+          '<p class="help">' + App.esc(t('Leave counted money empty to let the system fill the expected amount. The gap is zero then.')) + '</p>' +
+        '</form>';
+      var countedEl = document.getElementById('shift-counted');
+      var preview = document.getElementById('shift-gap-preview');
+      countedEl.addEventListener('input', function () {
+        var raw = countedEl.value.trim();
+        if (raw === '') {
+          preview.textContent = t('The system will use the expected amount.');
+          return;
+        }
+        var gap = Math.round((Number(raw) - Number(s.expected_cash)) * 100) / 100;
+        preview.textContent = Math.abs(gap) < 0.005
+          ? t('No gap: the counted money matches the expected amount.')
+          : t('Gap:') + ' ' + App.money(gap) + ' ' + (gap > 0 ? t('(more than expected)') : t('(less than expected)'));
+      });
+      var closeForm = document.getElementById('shift-close-form');
+      closeForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var raw = countedEl.value.trim();
+        if (raw !== '' && (!isFinite(Number(raw)) || Number(raw) < 0)) {
+          App.toast(t('Counted money must be zero or more.'), 'warn');
+          return;
+        }
+        var btn = closeForm.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        try {
+          await App.api('/shifts/close', {
+            method: 'POST',
+            body: {
+              counted_cash: raw === '' ? null : Number(raw),
+              note: document.getElementById('shift-close-note').value.trim() || null,
+            },
+          });
+          App.toast(t('Shift closed.'), 'success');
+          await loadShift();
+        } catch (err) {
+          App.toast(err.message, 'error');
+          btn.disabled = false;
+        }
+      });
+      return;
+    }
+
+    // CLOSED
+    if (badge) { badge.className = 'badge'; badge.textContent = t('Shift closed'); }
+    var gap = Number(s.difference || 0);
+    var gapClass = Math.abs(gap) < 0.005 ? 'value pos' : (gap > 0 ? 'value pos' : 'value neg');
+    body.innerHTML =
+      '<div class="kv">' +
+        '<div>' + App.esc(t('Money in hand at start')) + '</div><div>' + App.money(s.opening_cash) + '</div>' +
+        '<div>' + App.esc(t('Cash sales')) + '</div><div>+ ' + App.money(s.cash_sales) + '</div>' +
+        '<div>' + App.esc(t('Cash refunds')) + '</div><div>- ' + App.money(s.cash_refunds) + '</div>' +
+        '<div>' + App.esc(t('Cash expenses')) + '</div><div>- ' + App.money(s.cash_expenses) + '</div>' +
+        '<div>' + App.esc(t('Cash purchases')) + '</div><div>- ' + App.money(s.cash_purchases) + '</div>' +
+        '<div>' + App.esc(t('Expected cash')) + '</div><div>' + App.money(s.expected_cash) + '</div>' +
+        '<div>' + App.esc(t('Counted cash')) + '</div><div>' + App.money(s.counted_cash) + '</div>' +
+        '<div>' + App.esc(t('Gap')) + '</div><div><strong class="' + gapClass + '">' + App.money(gap) + '</strong> ' + App.esc(gapText(s.difference)) + '</div>' +
+        '<div>' + App.esc(t('Closed at')) + '</div><div>' + App.esc(App.fmtDateTime(s.closed_at)) + '</div>' +
+      '</div>' +
+      (s.closed_note ? '<p class="muted small mt-sm">' + App.esc(t('Note:')) + ' ' + App.esc(s.closed_note) + '</p>' : '') +
+      '<p class="help">' + App.esc(t('The gap shows money that is not recorded.')) + '</p>';
+  }
+
   async function loadShift() {
     try {
-      var data = await App.api('/reports/my-shift');
-      renderShift(data.shift);
+      var results = await Promise.all([
+        App.api('/reports/my-shift'),
+        App.api('/shifts/today').catch(function () { return { shift: null }; }),
+      ]);
+      renderShift(results[0].shift);
+      renderShiftCash(results[1].shift);
     } catch (err) {
       App.toast(err.message, 'error');
     }
@@ -380,8 +557,14 @@
     var accountPw = document.getElementById('account-pw-btn');
     if (accountPw) accountPw.addEventListener('click', App.changePasswordModal);
 
-    // Default view: first allowed work section, or "My Account" when there is none.
-    var first = allowed.filter(function (name) { return name !== 'account'; })[0] || 'account';
+    // Default view: the summary (My Shift Today) when the option is on,
+    // else the first allowed work section, or "My Account" when there is none.
+    var first;
+    if (prefersSummaryOnOpen() && has(allowed, 'shift')) {
+      first = 'shift';
+    } else {
+      first = allowed.filter(function (name) { return name !== 'account'; })[0] || 'account';
+    }
     showSection(first);
   }
 

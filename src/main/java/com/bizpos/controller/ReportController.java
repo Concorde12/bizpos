@@ -8,6 +8,7 @@ import com.bizpos.service.PdfReportService;
 import com.bizpos.service.PdfReportService.PdfFile;
 import com.bizpos.service.ReportService;
 import com.bizpos.service.ReportService.CsvFile;
+import com.bizpos.util.DateRange;
 import com.bizpos.util.Maps;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
@@ -46,7 +47,11 @@ public class ReportController {
     public Map<String, Object> summary(@RequestParam(required = false) String period,
                                        @RequestParam(required = false) String date,
                                        @RequestParam(required = false) String from,
-                                       @RequestParam(required = false) String to) {
+                                       @RequestParam(required = false) String to,
+                                       @RequestParam(required = false) String months) {
+        if (months != null && !months.isBlank()) {
+            return Maps.of("report", reportService.summaryForMonths(DateRange.parseMonths(months)));
+        }
         return Maps.of("report", reportService.summaryFor(period, date, from, to));
     }
 

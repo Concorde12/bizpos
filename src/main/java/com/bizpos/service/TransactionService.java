@@ -387,7 +387,8 @@ public class TransactionService {
      */
     public Map<String, Object> listTransactions(AuthUser user, String pageInput, String limitInput,
                                                 String typeInput, String paymentMethodInput, String statusInput,
-                                                String fromInput, String toInput, String searchInput) {
+                                                String fromInput, String toInput, String searchInput,
+                                                String monthsInput) {
         String tz = settings.timezone();
         int page = Math.max(1, parseInt(pageInput, 1));
         int limit = Math.min(Math.max(1, parseInt(limitInput, 25)), 100);
@@ -442,6 +443,7 @@ public class TransactionService {
         filter.from = from.isEmpty() ? null : from;
         filter.to = to.isEmpty() ? null : to;
         filter.search = search.isEmpty() ? null : search;
+        filter.months = monthsInput == null || monthsInput.isBlank() ? null : DateRange.parseMonths(monthsInput);
         filter.tz = tz;
         filter.page = page;
         filter.limit = limit;

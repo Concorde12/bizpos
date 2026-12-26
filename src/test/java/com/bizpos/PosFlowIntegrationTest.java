@@ -303,6 +303,37 @@ class PosFlowIntegrationTest {
         assertFalse(shift.raw().contains("cogs"), "shift summary must not leak COGS");
         assertFalse(shift.raw().contains("unit_cost_snapshot"));
 
+        // ---- Shift cash: opening float, expected cash, close with a gap ----
+        Resp shiftToday = call(staff, "GET", "/api/shifts/today", null);
+        assertEquals(200, shiftToday.status(), shiftToday.raw());
+        assertTrue(shiftToday.body().path("shift").path("status").isNull());
+        assertTrue(shiftToday.body().path("shift").path("cash_control").asBoolean());
+        assertCode(call(staff, "POST", "/api/shifts/open", Map.of("opening_cash", -5)), 422, "VALIDATION_ERROR");
+        assertCode(call(staff, "POST", "/api/shifts/close", Map.of()), 409, "SHIFT_NOT_OPEN");
+        Resp opened = call(staff, "POST", "/api/shifts/open", Map.of("opening_cash", 50));
+        assertEquals(200, opened.status(), opened.raw());
+        assertEquals("OPEN", opened.body().path("shift").path("status").asText());
+        assertMoney(opened.body().path("shift").path("opening_cash"), "50.00");
+        // 50 opening + 22 cash sales - 3 cash expenses = 69 expected
+        assertMoney(opened.body().path("shift").path("expected_cash"), "69.00");
+        assertCode(call(staff, "POST", "/api/shifts/open", Map.of("opening_cash", 10)), 409, "SHIFT_ALREADY_OPEN");
+        Resp closed = call(staff, "POST", "/api/shifts/close", Map.of("counted_cash", 65, "note", "Short by 4"));
+        assertEquals(200, closed.status(), closed.raw());
+        assertEquals("CLOSED", closed.body().path("shift").path("status").asText());
+        assertMoney(closed.body().path("shift").path("expected_cash"), "69.00");
+        assertMoney(closed.body().path("shift").path("counted_cash"), "65.00");
+        assertMoney(closed.body().path("shift").path("difference"), "-4.00");
+        assertFalse(closed.raw().contains("profit"), "shift data must not leak profit");
+        assertCode(call(staff, "POST", "/api/shifts/close", Map.of()), 409, "SHIFT_ALREADY_CLOSED");
+        // The system fills the expected amount when counted cash is empty
+        jdbc.update("DELETE FROM shifts WHERE user_id = ?", staffId);
+        assertEquals(200, call(staff, "POST", "/api/shifts/open", Map.of("opening_cash", 10)).status());
+        Resp autoClose = call(staff, "POST", "/api/shifts/close", Map.of());
+        assertEquals(200, autoClose.status(), autoClose.raw());
+        assertMoney(autoClose.body().path("shift").path("expected_cash"), "29.00");
+        assertMoney(autoClose.body().path("shift").path("counted_cash"), "29.00");
+        assertMoney(autoClose.body().path("shift").path("difference"), "0.00");
+
         // ---- Admin ledger view: cost and profit are present ----
         Resp ledger = call(admin, "GET", "/api/transactions?limit=50", null);
         assertEquals(200, ledger.status());
@@ -346,6 +377,19 @@ class PosFlowIntegrationTest {
         assertEquals("Cash", cash.path("payment_method").asText());
         assertMoney(cash.path("net_cash_flow"), "-3.00");
         assertTrue(reportJson.path("daily").size() >= 1);
+
+        // Multi-month report: only the selected months are added together
+        java.time.YearMonth curMonth = java.time.YearMonth.now(java.time.ZoneId.of("Africa/Kigali"));
+        String monthsQuery = curMonth.minusMonths(1) + "," + curMonth;
+        Resp monthReport = call(admin, "GET", "/api/reports/summary?months=" + monthsQuery, null);
+        assertEquals(200, monthReport.status(), monthReport.raw());
+        assertEquals("months", monthReport.body().path("report").path("period").asText());
+        assertMoney(monthReport.body().path("report").path("summary").path("sales_total"), "22.00");
+        assertMoney(monthReport.body().path("report").path("summary").path("net_profit"), "8.60");
+        assertCode(call(admin, "GET", "/api/reports/summary?months=2026-13", null), 422, "INVALID_MONTHS");
+        Resp monthTx = call(admin, "GET", "/api/transactions?months=" + monthsQuery, null);
+        assertEquals(200, monthTx.status(), monthTx.raw());
+        assertTrue(monthTx.raw().contains("PURCHASE"));
 
         // Weekly / yearly / custom ranges work
         assertEquals(200, call(admin, "GET", "/api/reports/summary?period=weekly", null).status());
@@ -477,6 +521,14 @@ class PosFlowIntegrationTest {
         assertCode(call(staff, "GET", "/api/settings", null), 403, "FORBIDDEN");
         assertEquals("Kigali Shop", call(anon, "GET", "/api/config", null).body().path("business_name").asText());
 
+        // Shift cash control is optional: Admin can turn it off and on
+        assertCode(call(admin, "PUT", "/api/settings", Map.of("shift_cash_control", "maybe")), 422, "VALIDATION_ERROR");
+        assertEquals(200, call(admin, "PUT", "/api/settings", Map.of("shift_cash_control", "false")).status());
+        assertFalse(call(anon, "GET", "/api/config", null).body().path("shift_cash_control").asBoolean());
+        assertCode(call(staff, "POST", "/api/shifts/open", Map.of("opening_cash", 10)), 409, "SHIFT_CASH_DISABLED");
+        assertEquals(200, call(admin, "PUT", "/api/settings", Map.of("shift_cash_control", "true")).status());
+        assertTrue(call(anon, "GET", "/api/config", null).body().path("shift_cash_control").asBoolean());
+
         // ---- Categories: Admin creates, edits and deactivates; Staff can only read ----
         Resp catCreate = call(admin, "POST", "/api/categories", Map.of("name", "Electronics", "description", "Phones and chargers"));
         assertEquals(201, catCreate.status(), catCreate.raw());
@@ -572,7 +624,7 @@ class PosFlowIntegrationTest {
                 "PRICE_CHANGED", "STOCK_ADJUSTED", "SALE_CREATED", "PURCHASE_CREATED", "EXPENSE_CREATED",
                 "REFUND_CREATED", "TRANSACTION_VOIDED", "USER_UPDATED", "SETTINGS_UPDATED",
                 "CATEGORY_CREATED", "CATEGORY_UPDATED", "CATEGORY_DEACTIVATED", "CATEGORY_RESTORED",
-                "PRODUCT_ACTIVATED")) {
+                "PRODUCT_ACTIVATED", "SHIFT_OPENED", "SHIFT_CLOSED")) {
             assertTrue(auditJson.contains("\"" + action + "\""), "audit log is missing action " + action);
         }
         assertFalse(auditJson.toLowerCase().contains("password_hash"), "audit log must not contain password hashes");

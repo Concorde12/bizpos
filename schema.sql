@@ -16,6 +16,7 @@
 BEGIN;
 
 DROP TABLE IF EXISTS audit_logs CASCADE;
+DROP TABLE IF EXISTS shifts CASCADE;
 DROP TABLE IF EXISTS transactions CASCADE;
 DROP TABLE IF EXISTS products CASCADE;
 DROP TABLE IF EXISTS categories CASCADE;
@@ -136,6 +137,26 @@ CREATE INDEX idx_transactions_refund_of ON transactions (refund_of_id);
 CREATE INDEX idx_transactions_group ON transactions (group_id);
 
 -- ---------------------------------------------------------------------
+-- 3b. SHIFTS  (one per user per business day: opening cash in hand, expected cash,
+--     optional counted cash at close, and the gap between counted and expected)
+-- ---------------------------------------------------------------------
+CREATE TABLE shifts (
+  id            BIGSERIAL PRIMARY KEY,
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  business_date DATE NOT NULL,
+  opening_cash  NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (opening_cash >= 0),
+  opened_note   VARCHAR(255),
+  opened_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expected_cash NUMERIC(14,2),
+  counted_cash  NUMERIC(14,2),
+  difference    NUMERIC(14,2),
+  closed_note   VARCHAR(255),
+  closed_at     TIMESTAMPTZ,
+  status        VARCHAR(10) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'CLOSED')),
+  CONSTRAINT shifts_user_date_unique UNIQUE (user_id, business_date)
+);
+
+-- ---------------------------------------------------------------------
 -- 4. AUDIT LOGS  (append-only / immutable)
 --    The triggers below block every UPDATE, DELETE and TRUNCATE.
 --    The API never exposes a way to change or remove a row.
@@ -213,7 +234,8 @@ INSERT INTO app_settings (key, value) VALUES
   ('currency_decimals', '0'),
   ('timezone', 'Africa/Kigali'),
   ('receipt_footer', ''),
-  ('low_stock_default', '5');
+  ('low_stock_default', '5'),
+  ('shift_cash_control', 'true');
 
 -- ---------------------------------------------------------------------
 -- 7. BOOTSTRAP ADMIN - the only seeded account (change its password)
